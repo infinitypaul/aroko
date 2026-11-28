@@ -12,6 +12,7 @@ import { runDoctorCommand } from "./commands/doctor.js";
 import { runMcpCommand } from "./commands/mcp.js";
 import { runCursorSetupCommand } from "./commands/cursor-setup.js";
 import { runClaudeSetupCommand } from "./commands/claude-setup.js";
+import { runIntegrationsCommand } from "./commands/integrations.js";
 import {
   runConfigHelp,
   runConfigSetCommand,
@@ -61,13 +62,14 @@ function renderHelp(): string {
     `  ${bin} version [--json]`,
     `  ${bin} update check [--channel <url>]`,
     `  ${bin} update [--version <semver>] [--yes]`,
-    `  ${bin} init [--name <agent-name>] [--port auto|47102]`,
+    `  ${bin} init [--name <agent-name>] [--port auto|47102] [--mcp-integrations <ids>] [--no-mcp]`,
     `  ${bin} start [--foreground|-f] [--host <bind-host>]`,
     `  ${bin} stop [--force]`,
     `  ${bin} restart [--force]`,
     `  ${bin} logs`,
     `  ${bin} doctor`,
     `  ${bin} mcp [--check] [--print-config] [--client claude-desktop|cursor|generic]`,
+    `  ${bin} integrations list|setup|remove …`,
     `  ${bin} cursor setup [--write] [--force]`,
     `  ${bin} claude setup [--write] [--force]`,
     `  ${bin} config show`,
@@ -107,7 +109,6 @@ function renderHelp(): string {
     "",
     "Quick start:",
     `  ${bin} init`,
-    `  ${bin} cursor setup --write`,
     `  ${bin} connect`,
     ...(detectCliInvocationName() === "pairmesh"
       ? ["", "Note: `pairmesh` is a temporary compatibility alias for `aroko`."]
@@ -170,6 +171,9 @@ async function main(): Promise<void> {
         break;
       case "mcp":
         await runMcpCommand(flags);
+        break;
+      case "integrations":
+        await runIntegrationsCommand(subcommand ?? positionals[0] ?? "list", flags);
         break;
       case "cursor":
         if (subcommand === "setup") {

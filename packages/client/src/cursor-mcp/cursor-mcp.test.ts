@@ -29,6 +29,8 @@ describe("cursor mcp setup", () => {
     delete process.env.INIT_CWD;
     delete process.env.PAIRMESH_CURSOR_CONFIG_DIR;
     delete process.env.AROKO_CURSOR_CONFIG_DIR;
+    delete process.env.AROKO_HOME;
+    delete process.env.PAIRMESH_HOME;
   });
 
   async function makeWorkspace(): Promise<string> {
@@ -50,6 +52,8 @@ describe("cursor mcp setup", () => {
   });
 
   it("resolves installed launch config when monorepo is unavailable", async () => {
+    delete process.env.AROKO_HOME;
+    delete process.env.PAIRMESH_HOME;
     const workspace = await makeWorkspace();
     const launch = await resolveMcpLaunchConfig({ workspace, mode: "installed" });
 

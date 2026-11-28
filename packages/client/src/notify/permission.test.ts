@@ -45,7 +45,7 @@ describe("notification permission snapshot (platform-neutral)", () => {
       prefsPath,
       resolveBundledMacNotifierPath: () => "/fake/bundled/terminal-notifier"
     });
-    expect(snap.adapter).toBe("bundled-mac-notifier");
+    expect(snap.adapter).toBe("osascript");
     expect(snap.authorization).toBe("not_determined");
     expect(snap.shouldPrompt).toBe(true);
     expect(snap.canRequestPermission).toBe(true);
@@ -123,7 +123,7 @@ describe("notification permission snapshot (platform-neutral)", () => {
     const prefsPath = join(dir, "prefs.json");
     const deliver = async (): Promise<NotificationDeliveryResult> => ({
       delivered: true,
-      method: "bundled-mac-notifier",
+      method: "osascript",
       clickOpensUrl: false
     });
     const snap = await requestNotificationPermission({

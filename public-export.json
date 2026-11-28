@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0.0",
   "product": "Aroko",
-  "privateSourceCommit": "0d4ed1b6ded1e92b803dc28fe3030e554889f26d",
-  "exportedAt": "2026-11-27T22:04:43+01:00",
+  "privateSourceCommit": "e10be95e4d7c4e33c2cbe5d95dae7855e62abe96",
+  "exportedAt": "2026-11-28T16:55:15+01:00",
   "exportToolVersion": "1.1.0",
   "publicBoundaryVersion": "s23-7k-v1",
   "includedPathPolicyHash": "ef98a42e0f4e234648b00bf8f4f7181bd79c8b03bf685be49d1bf6cf9220a30e",
-  "sanitizationRulesHash": "1293dddf816aca313bfbe72f78f40453ae20ffac2b604fd5f71fbd06440d7dd7",
-  "exportTreeHash": "e8b70656b068c823030424c413527bac64d7ccc144075163c6513064f703d138",
-  "exportFileCount": 584,
+  "sanitizationRulesHash": "3aa37bcc8b8309d7379bc407d9b71e287005ccee09fab873df5d9628fd3a8f01",
+  "exportTreeHash": "9ea3819de6a7280b6ab74508cfb3e4cd69e26a0710c553c198f5c8e27e83ddc2",
+  "exportFileCount": 591,
   "sourceTreeClean": true,
   "overlays": [
     {
@@ -117,6 +117,6 @@
     }
   ],
   "stripSourceComments": true,
-  "strippedCommentFiles": 116,
+  "strippedCommentFiles": 115,
   "stripSourceCommentMode": "policy-sanitize"
 }

@@ -48,7 +48,8 @@ export function parseArgs(argv: string[]): {
         command === "control" ||
         command === "relay" ||
         command === "action" ||
-        command === "update")
+        command === "update" ||
+        command === "integrations")
     ) {
       subcommand = token;
       continue;

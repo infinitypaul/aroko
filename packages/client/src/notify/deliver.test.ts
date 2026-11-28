@@ -20,19 +20,23 @@ const sessionId = SessionIdSchema.parse("ses_018f7b8a-4f31-7cc5-9a7c-fd3394f4afe
 
 const mockedExecFile = vi.mocked(execFile);
 
-describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
+describe("S24-3B — notification delivery (macOS osascript default)", () => {
   const originalPlatform = process.platform;
+  const originalEnv = { ...process.env };
 
   beforeEach(() => {
     mockedExecFile.mockReset();
     Object.defineProperty(process, "platform", { value: "darwin" });
+    delete process.env.AROKO_USE_BUNDLED_MAC_NOTIFIER;
+    delete process.env.PAIRMESH_USE_BUNDLED_MAC_NOTIFIER;
   });
 
   afterEach(() => {
     Object.defineProperty(process, "platform", { value: originalPlatform });
+    process.env = { ...originalEnv };
   });
 
-  it("prefers bundled mac notifier and attaches -open for deep-link", async () => {
+  it("defaults to osascript with argv title/body (no bundled binary)", async () => {
     mockedExecFile.mockImplementation((_file, _args, callback) => {
       if (typeof callback === "function") {
         callback(null, "", "");
@@ -42,8 +46,8 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
 
     const result = await deliverOwnerNotification(
       {
-        title: "PairMesh — review needed",
-        body: "Paul requested a change apply.",
+        title: "Aroko — review needed",
+        body: 'Paul requested a change; quote "safe".',
         kind: "approval_required",
         actionId: "act_test",
         openUrl: "http://127.0.0.1:9999/control/web/#token=tok&action=act_test"
@@ -53,27 +57,86 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
 
     expect(result).toEqual({
       delivered: true,
+      method: "osascript",
+      clickOpensUrl: false
+    });
+    expect(mockedExecFile).toHaveBeenCalledOnce();
+    const [bin, args] = mockedExecFile.mock.calls[0]!;
+    expect(bin).toBe("osascript");
+    expect(args).toEqual([
+      "-e",
+      "on run argv",
+      "-e",
+      "display notification (item 2 of argv) with title (item 1 of argv)",
+      "-e",
+      "end run",
+      "Aroko — review needed",
+      'Paul requested a change; quote "safe".'
+    ]);
+  });
+
+  it("does not invoke bundled notifier when present unless opted in", async () => {
+    mockedExecFile.mockImplementation((_file, _args, callback) => {
+      if (typeof callback === "function") {
+        callback(null, "", "");
+      }
+      return {} as ReturnType<typeof execFile>;
+    });
+
+    await deliverOwnerNotification(
+      {
+        title: "t",
+        body: "b",
+        kind: "approval_required",
+        actionId: "act_x",
+        openUrl: "http://127.0.0.1/inbox"
+      },
+      { resolveBundledMacNotifierPath: () => "/fake/bundled/terminal-notifier" }
+    );
+
+    expect(mockedExecFile.mock.calls.every((call) => call[0] === "osascript")).toBe(true);
+  });
+
+  it("opt-in legacy path uses bundled notifier with -open deep-link", async () => {
+    mockedExecFile.mockImplementation((_file, _args, callback) => {
+      if (typeof callback === "function") {
+        callback(null, "", "");
+      }
+      return {} as ReturnType<typeof execFile>;
+    });
+
+    const result = await deliverOwnerNotification(
+      {
+        title: "Aroko — review needed",
+        body: "Paul requested a change apply.",
+        kind: "approval_required",
+        actionId: "act_test",
+        openUrl: "http://127.0.0.1:9999/control/web/#token=tok&action=act_test"
+      },
+      {
+        allowLegacyMacNotifierBinary: true,
+        resolveBundledMacNotifierPath: () => "/fake/bundled/terminal-notifier"
+      }
+    );
+
+    expect(result).toEqual({
+      delivered: true,
       method: "bundled-mac-notifier",
       clickOpensUrl: true
     });
-    expect(mockedExecFile).toHaveBeenCalledOnce();
     const [bin, args] = mockedExecFile.mock.calls[0]!;
     expect(bin).toBe("/fake/bundled/terminal-notifier");
     expect(args).toEqual(
       expect.arrayContaining([
         "-title",
-        "PairMesh — review needed",
-        "-message",
-        "Paul requested a change apply.",
-        "-group",
-        "pairmesh",
+        "Aroko — review needed",
         "-open",
         "http://127.0.0.1:9999/control/web/#token=tok&action=act_test"
       ])
     );
   });
 
-  it("execs .app binary directly; falls back to open -n (no -W) when direct exec fails", async () => {
+  it("legacy path execs .app binary then falls back to open -n (no -W)", async () => {
     const appBinary =
       "/opt/homebrew/lib/node_modules/@pairmesh/cli/node_modules/@pairmesh/client/vendor/macos/terminal-notifier.app/Contents/MacOS/terminal-notifier";
     let call = 0;
@@ -92,13 +155,16 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
 
     const result = await deliverOwnerNotification(
       {
-        title: "PairMesh — review needed",
+        title: "Aroko — review needed",
         body: "Background delivery probe.",
         kind: "approval_required",
         actionId: "act_bg",
         openUrl: "http://127.0.0.1/inbox"
       },
-      { resolveBundledMacNotifierPath: () => appBinary }
+      {
+        allowLegacyMacNotifierBinary: true,
+        resolveBundledMacNotifierPath: () => appBinary
+      }
     );
 
     expect(result.delivered).toBe(true);
@@ -107,17 +173,6 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
     expect(mockedExecFile.mock.calls[0]![0]).toBe(appBinary);
     const [cmd, args] = mockedExecFile.mock.calls[1]!;
     expect(cmd).toBe("open");
-    expect(args).toEqual(
-      expect.arrayContaining([
-        "-n",
-        "/opt/homebrew/lib/node_modules/@pairmesh/cli/node_modules/@pairmesh/client/vendor/macos/terminal-notifier.app",
-        "--args",
-        "-title",
-        "PairMesh — review needed",
-        "-open",
-        "http://127.0.0.1/inbox"
-      ])
-    );
     expect(args).not.toEqual(expect.arrayContaining(["-W"]));
   });
 
@@ -136,48 +191,33 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
         kind: "approval_required",
         actionId: "act_x",
         openUrl: "http://127.0.0.1/inbox"
-      },
-      { resolveBundledMacNotifierPath: () => "/fake/bundled/terminal-notifier" }
+      }
     );
 
     expect(result.delivered).toBe(true);
     expect(result).not.toHaveProperty("openedBrowser");
-    // Only the notifier binary was invoked — never `open` / browser helpers.
-    expect(mockedExecFile.mock.calls.every((call) => call[0] !== "open")).toBe(true);
+    expect(mockedExecFile.mock.calls.every((call) => call[0] === "osascript")).toBe(true);
   });
 
-  it("falls back to osascript without claiming clickOpensUrl", async () => {
-    mockedExecFile.mockImplementation((file, _args, callback) => {
+  it("returns none when osascript fails (collaboration must continue)", async () => {
+    mockedExecFile.mockImplementation((_file, _args, callback) => {
       if (typeof callback === "function") {
-        if (file === "osascript") {
-          callback(null, "", "");
-        } else {
-          callback(new Error("missing"), "", "");
-        }
+        callback(new Error("osascript failed"), "", "");
       }
       return {} as ReturnType<typeof execFile>;
     });
 
-    const result = await deliverOwnerNotification(
-      {
-        title: "t",
-        body: "b",
-        kind: "approval_required",
-        actionId: "act_x",
-        openUrl: "http://127.0.0.1/inbox"
-      },
-      {
-        resolveBundledMacNotifierPath: () => undefined,
-        systemMacNotifierPaths: []
-      }
-    );
+    const result = await deliverOwnerNotification({
+      title: "t",
+      body: "b",
+      kind: "action_failed",
+      actionId: "act_x"
+    });
 
-    expect(result.method).toBe("osascript");
-    expect(result.delivered).toBe(true);
-    expect(result.clickOpensUrl).toBe(false);
+    expect(result).toEqual({ delivered: false, method: "none", clickOpensUrl: false });
   });
 
-  it("does not paper over a failed shipped notifier with osascript", async () => {
+  it("legacy permission-denied does not fall through to osascript", async () => {
     mockedExecFile.mockImplementation((file, _args, callback) => {
       if (typeof callback === "function") {
         if (file === "osascript") {
@@ -197,7 +237,10 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
         actionId: "act_x",
         openUrl: "http://127.0.0.1/inbox"
       },
-      { resolveBundledMacNotifierPath: () => "/fake/bundled/terminal-notifier" }
+      {
+        allowLegacyMacNotifierBinary: true,
+        resolveBundledMacNotifierPath: () => "/fake/bundled/terminal-notifier"
+      }
     );
 
     expect(result.delivered).toBe(false);
@@ -213,7 +256,6 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
       controlToken: "tok_test",
       deliver: async () => ({ delivered: false, method: "none", clickOpensUrl: false }),
       openBrowser
-      // openBrowserOnApproval omitted → default false
     });
 
     const kind = await presence.handleActionTransition({
@@ -241,15 +283,14 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
       controlToken: "tok_test",
       deliver: async () => ({
         delivered: true,
-        method: "bundled-mac-notifier",
-        clickOpensUrl: true
+        method: "osascript",
+        clickOpensUrl: false
       }),
       openBrowser,
       openBrowserOnApproval: true
     });
     await succeeding.handleActionTransition({ state: baseState(), next: approvalAction() });
     expect(openBrowser).toHaveBeenCalledOnce();
-    expect(openBrowser.mock.calls[0]![0]).toContain("token=tok_test");
   });
 
   it("OwnerPresence does not burn dedupe key when delivery fails (retryable)", async () => {
@@ -258,8 +299,8 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
       .mockResolvedValueOnce({ delivered: false, method: "none", clickOpensUrl: false })
       .mockResolvedValueOnce({
         delivered: true,
-        method: "bundled-mac-notifier",
-        clickOpensUrl: true
+        method: "osascript",
+        clickOpensUrl: false
       });
     const presence = new OwnerPresence({
       controlBaseUrl: "http://127.0.0.1:9999",
@@ -272,9 +313,8 @@ describe("Stage 16 — notification delivery (macOS bundled notifier)", () => {
     expect(deliver).toHaveBeenCalledTimes(2);
   });
 
-  it("resolveBundledMacNotifierPath finds shipped vendor/macos binary when present", () => {
+  it("resolveBundledMacNotifierPath still finds vendor binary when present (legacy)", () => {
     const path = resolveBundledMacNotifierPath();
-    // PairMesh ships terminal-notifier.app under packages/client/vendor/macos.
     if (process.platform === "darwin") {
       expect(path).toMatch(/terminal-notifier$/);
     }

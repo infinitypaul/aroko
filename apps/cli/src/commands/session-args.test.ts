@@ -44,3 +44,30 @@ describe("claude command arguments", () => {
     expect(parsed.positionals).toEqual([]);
   });
 });
+
+describe("integrations command arguments", () => {
+  it("parses setup subcommand with providers and write", () => {
+    const parsed = parseArgs([
+      "integrations",
+      "setup",
+      "--providers",
+      "cursor,claude-code",
+      "--write"
+    ]);
+
+    expect(parsed.command).toBe("integrations");
+    expect(parsed.subcommand).toBe("setup");
+    expect(parsed.flags.providers).toBe("cursor,claude-code");
+    expect(parsed.flags.write).toBe("true");
+    expect(parsed.positionals).toEqual([]);
+  });
+
+  it("parses remove subcommand", () => {
+    const parsed = parseArgs(["integrations", "remove", "--providers", "cursor", "--write"]);
+
+    expect(parsed.command).toBe("integrations");
+    expect(parsed.subcommand).toBe("remove");
+    expect(parsed.flags.providers).toBe("cursor");
+    expect(parsed.flags.write).toBe("true");
+  });
+});
