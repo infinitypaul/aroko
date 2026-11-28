@@ -5,7 +5,11 @@ import { mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { createPairMeshMcpServer } from "./create-server.js";
+import {
+  appendNaturalCollaborationIds,
+  createPairMeshMcpServer,
+  presentActionWireText
+} from "./create-server.js";
 import { toolSuccess } from "./errors.js";
 
 function textBlocks(result: CallToolResult): string[] {
@@ -43,5 +47,38 @@ describe("MCP text presentation", () => {
       await client.close();
       await server.close();
     }
+  });
+
+  it("presentActionWireText always includes actionId for executing and approval_required", () => {
+    const executing = presentActionWireText({
+      actionId: "act_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      status: "executing"
+    });
+    expect(executing).toContain("act_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    expect(executing).toMatch(/wait_for_action|action_status/);
+    expect(executing).not.toBe("Action executing.");
+
+    const approval = presentActionWireText({
+      actionId: "act_bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee",
+      status: "approval_required"
+    });
+    expect(approval).toContain("act_bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee");
+    expect(approval).toMatch(/Approve Once|approval_required/);
+    expect(approval).toMatch(/no MCP approve/i);
+  });
+
+  it("appendNaturalCollaborationIds adds missing request/thread/action ids once", () => {
+    const base = "backend-agent\n\n✓ Completed\n\nSummary here.";
+    const withIds = appendNaturalCollaborationIds(base, {
+      requestId: "req_11111111-1111-1111-1111-111111111111",
+      threadId: "thr_22222222-2222-2222-2222-222222222222"
+    });
+    expect(withIds).toContain("req_11111111-1111-1111-1111-111111111111");
+    expect(withIds).toContain("thr_22222222-2222-2222-2222-222222222222");
+    const again = appendNaturalCollaborationIds(withIds, {
+      requestId: "req_11111111-1111-1111-1111-111111111111",
+      threadId: "thr_22222222-2222-2222-2222-222222222222"
+    });
+    expect(again).toBe(withIds);
   });
 });

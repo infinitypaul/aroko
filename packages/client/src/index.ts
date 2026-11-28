@@ -506,6 +506,29 @@ export {
   type ClaudeReceiverSetupResult
 } from "./claude-code-session/index.js";
 export {
+  detectMcpIntegrations,
+  getMcpIntegrationProvider,
+  MCP_INTEGRATION_PROVIDERS,
+  registerMcpIntegrations,
+  resolveRegistrationLaunchConfig,
+  type DetectedMcpIntegration,
+  type McpIntegrationId,
+  type McpIntegrationInspection,
+  type McpIntegrationWriteResult
+} from "./integrations/index.js";
+export {
+  clearDeviceCredentials,
+  loadDeviceCredentials,
+  remoteMcpCredentialsPath,
+  saveDeviceCredentials,
+  type StoredDeviceCredential
+} from "./remote-mcp/device-credentials.js";
+export {
+  connectRemoteMcpDevice,
+  type ConnectRemoteMcpDeviceOptions,
+  type DeviceInvokeRequest
+} from "./remote-mcp/device-connector.js";
+export {
   buildAdvertisedUrl,
   buildBaseUrl,
   computeRuntimeMetadata,

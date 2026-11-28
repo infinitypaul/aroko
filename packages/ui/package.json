@@ -1,0 +1,12 @@
+{
+  "name": "@pairmesh/ui",
+  "version": "0.1.0-alpha.8",
+  "private": true,
+  "description": "Shared Aroko design tokens for website, portal, and consent",
+  "type": "module",
+  "files": [
+    "tokens.css",
+    "brand.css"
+  ],
+  "license": "Apache-2.0"
+}

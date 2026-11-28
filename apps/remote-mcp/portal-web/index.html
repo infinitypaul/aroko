@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aroko Account</title>
+    <link rel="stylesheet" href="/portal/app.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <strong>Aroko</strong>
+          <span class="muted">Account portal</span>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Portal">
+        <button type="button" data-view="overview" class="tab active">Overview</button>
+        <button type="button" data-view="devices" class="tab">Devices</button>
+        <button type="button" data-view="apps" class="tab">Applications</button>
+        <button type="button" data-view="activity" class="tab">Activity</button>
+      </nav>
+      <button type="button" id="sign-out" class="ghost">Sign out</button>
+    </header>
+
+    <main id="main" class="main">
+      <section id="login" class="panel hidden" aria-labelledby="login-title">
+        <h1 id="login-title">Sign in to manage remote access</h1>
+        <p class="lede">
+          Cloud accounts authorize Remote MCP only. Local collaboration stays account-free.
+        </p>
+        <div class="actions">
+          <a class="primary" id="github-login" href="/oauth/github/login">Continue with GitHub</a>
+        </div>
+        <form id="dev-login" class="dev-login hidden">
+          <label for="dev-subject">Development subject</label>
+          <input id="dev-subject" name="subject" placeholder="user_you" required />
+          <button type="submit" class="primary">Dev sign-in</button>
+        </form>
+        <p id="login-error" class="error" role="alert"></p>
+      </section>
+
+      <section id="overview" class="panel hidden">
+        <h1>Overview</h1>
+        <p class="lede" id="overview-lede">Loading…</p>
+        <div class="stats" id="overview-stats"></div>
+      </section>
+
+      <section id="devices" class="panel hidden">
+        <h1>Devices</h1>
+        <p class="lede">Enrolled machines that can serve Remote MCP tools outbound.</p>
+        <p class="hint">
+          Enroll from a project: <code>aroko remote-mcp enroll --gateway &lt;url&gt;</code>
+        </p>
+        <div id="device-list" class="list"></div>
+      </section>
+
+      <section id="apps" class="panel hidden">
+        <h1>Connected applications</h1>
+        <p class="lede">OAuth grants issued to remote MCP clients.</p>
+        <div id="app-list" class="list"></div>
+      </section>
+
+      <section id="activity" class="panel hidden">
+        <h1>Activity</h1>
+        <p class="lede">Metadata-only audit of remote access events.</p>
+        <div id="activity-list" class="list"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/portal/app.js"></script>
+  </body>
+</html>

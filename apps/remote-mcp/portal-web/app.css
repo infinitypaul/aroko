@@ -1,0 +1,217 @@
+:root {
+  color-scheme: light;
+  /* Aligned with @pairmesh/ui tokens (website / portal / consent). */
+  --bg: #eef1f4;
+  --bg-deep: #dde3ea;
+  --surface: #fbfcfd;
+  --ink: #101820;
+  --muted: #5a6573;
+  --line: #c5ced8;
+  --accent: #1f4b7a;
+  --danger: #8f2f2a;
+  --ok: #2f6b4f;
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 0%, #f7f9fc 0%, transparent 42%),
+    linear-gradient(180deg, var(--bg), var(--bg-deep));
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--surface);
+  padding: 0.5rem 0.75rem;
+  z-index: 10;
+}
+
+.top {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+}
+
+.brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.brand .muted {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.mark {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background:
+    radial-gradient(circle at 30% 50%, var(--ink) 0 18%, transparent 19%),
+    radial-gradient(circle at 70% 50%, var(--ink) 0 18%, transparent 19%);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.tab,
+.ghost,
+.primary,
+button.danger {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  padding: 0.45rem 0.75rem;
+}
+.tab.active,
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  text-decoration: none;
+}
+.ghost:hover,
+.tab:hover {
+  border-color: var(--ink);
+}
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.main {
+  width: min(920px, 94vw);
+  margin: 1.5rem auto 3rem;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 1.4rem 1.5rem 1.6rem;
+}
+.hidden {
+  display: none !important;
+}
+h1 {
+  margin: 0 0 0.4rem;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+}
+.lede {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+.stat {
+  border: 1px solid var(--line);
+  padding: 0.85rem;
+}
+.stat strong {
+  display: block;
+  font-size: 1.4rem;
+}
+.list {
+  display: grid;
+  gap: 0.75rem;
+}
+.card {
+  border: 1px solid var(--line);
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+}
+.meta {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.pill {
+  display: inline-block;
+  border: 1px solid var(--line);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.pill.ok {
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+  color: var(--ok);
+}
+.pill.off {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  color: var(--danger);
+}
+.error {
+  color: var(--danger);
+  min-height: 1.2rem;
+}
+.dev-login {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+  max-width: 320px;
+}
+.dev-login input {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  font: inherit;
+}
+
+@media (max-width: 720px) {
+  .top {
+    flex-wrap: wrap;
+  }
+  .tabs {
+    order: 3;
+    width: 100%;
+  }
+}

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aroko — Secure collaboration for AI agents</title>
+    <meta
+      name="description"
+      content="Aroko connects AI agents across developers, repositories, machines and AI providers while preserving ownership, permissions and human control."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <a class="brand" href="/" aria-label="Aroko home">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="brand-name">Aroko</span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#security">Security</a>
+        <a href="#install">Install</a>
+        <a href="#docs">Docs</a>
+      </nav>
+      <div class="top-actions">
+        <a class="ghost" href="/portal/">Sign in</a>
+        <a class="primary" href="#install">Get started</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="brand-signal">Aroko</p>
+          <h1 id="hero-title">Your AI agent shouldn’t work alone.</h1>
+          <p class="lede">
+            Connect coding agents across developers, repositories, machines and AI providers —
+            without copying repos, sharing credentials, or giving up approval control.
+          </p>
+          <div class="cta-row">
+            <a class="primary" href="#install">Install the CLI</a>
+            <a class="ghost" href="#demo">Watch collaboration</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo" class="demo-section" aria-labelledby="demo-title">
+        <div class="section-head">
+          <h2 id="demo-title">Collaboration across two environments</h2>
+          <p>
+            Illustrative demonstration based on verified frontend ↔ backend MCP collaboration
+            evidence. Not live telemetry.
+          </p>
+        </div>
+        <div id="collaboration-demo" class="demo" data-demo>
+          <div class="pane fe" aria-label="Frontend developer environment">
+            <header>
+              <span class="pill fe">frontend · Cursor</span>
+              <span class="path">apps/web/src/api/client.ts</span>
+            </header>
+            <pre class="code" id="fe-code"></pre>
+            <div class="agent" id="fe-agent" aria-live="polite"></div>
+          </div>
+          <div class="rail" aria-hidden="true">
+            <div class="packet" id="packet"></div>
+            <ol class="beats" id="beats"></ol>
+          </div>
+          <div class="pane be" aria-label="Backend developer environment">
+            <header>
+              <span class="pill be">backend · Cursor</span>
+              <span class="path">services/api/routes/users.ts</span>
+            </header>
+            <pre class="code" id="be-code"></pre>
+            <div class="agent" id="be-agent" aria-live="polite"></div>
+            <div class="approval" id="approval" hidden>
+              <strong>Control Center</strong>
+              <p>Apply proposed response-shape fix?</p>
+              <div class="approval-actions">
+                <button type="button" class="approve" id="approve-btn">Approve once</button>
+                <button type="button" class="deny" id="deny-btn">Deny</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="caption">
+          Receiver-side approval stays on the backend owner’s machine. Aroko never auto-approves
+          remote change proposals.
+        </p>
+      </section>
+
+      <section id="how" class="section">
+        <div class="section-head">
+          <h2>How Aroko works</h2>
+          <p>Permissioned context and actions — not a shared repo dump or another coding assistant.</p>
+        </div>
+        <div class="steps">
+          <article>
+            <h3>1. Local MCP</h3>
+            <p>
+              Your AI client talks to Aroko over MCP on your machine. Peers discover each other
+              through the collaboration network — no inbound ports required for Remote MCP.
+            </p>
+          </article>
+          <article>
+            <h3>2. Ask &amp; inspect</h3>
+            <p>
+              An agent requests investigation from another peer. The receiving agent reads its own
+              repository under existing permissions and returns findings.
+            </p>
+          </article>
+          <article>
+            <h3>3. Propose with approval</h3>
+            <p>
+              Change proposals surface in the local Control Center. Owners approve once or deny.
+              Cloud portals never replace receiver approvals.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="architecture" class="section alt">
+        <div class="section-head">
+          <h2>Technical architecture</h2>
+          <p>Two planes. Clear trust boundaries.</p>
+        </div>
+        <div class="arch">
+          <div>
+            <h3>Plane A — Peer collaboration</h3>
+            <p>
+              A2A pairing and the existing relay move collaboration between developer agents. Local
+              MCP remains the AI-client boundary.
+            </p>
+          </div>
+          <div>
+            <h3>Plane B — Remote MCP</h3>
+            <p>
+              ChatGPT and other cloud clients reach Aroko through an authenticated Remote MCP
+              gateway. Devices connect outbound. Grants are scoped, revocable, and re-checked
+              locally.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="security" class="section">
+        <div class="section-head">
+          <h2>Security and ownership</h2>
+          <p>Developer ownership is the product, not an afterthought.</p>
+        </div>
+        <ul class="security-list">
+          <li>Local collaboration stays account-free.</li>
+          <li>Remote access requires explicit device enrollment and OAuth consent.</li>
+          <li>Remote tools are allowlisted — no unrestricted local execution over Plane B.</li>
+          <li>Receiver Control Center approvals remain authoritative.</li>
+          <li>Grants and devices are revocable from the account portal.</li>
+        </ul>
+      </section>
+
+      <section id="integrations" class="section alt">
+        <div class="section-head">
+          <h2>Integrations</h2>
+          <p>Compatibility reflects verified registration paths — not logo wallpaper.</p>
+        </div>
+        <table class="compat">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cursor</td>
+              <td>Local MCP registration verified</td>
+            </tr>
+            <tr>
+              <td>Claude Desktop / Claude Code</td>
+              <td>Local MCP registration supported</td>
+            </tr>
+            <tr>
+              <td>VS Code Copilot / Windsurf</td>
+              <td>Config formats supported</td>
+            </tr>
+            <tr>
+              <td>ChatGPT Remote MCP</td>
+              <td>Protocol hooks implemented; live connector needs authorized public HTTPS</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="install" class="section">
+        <div class="section-head">
+          <h2>Install</h2>
+          <p>Published package today: <code>@arokodev/cli@0.1.0-alpha.8</code></p>
+        </div>
+        <pre class="install"><code>npm install -g @arokodev/cli
+aroko init
+aroko connect</code></pre>
+        <p class="caption">
+          Then register your AI client with <code>aroko integrations setup</code> or provider-specific
+          setup commands. For Remote MCP: create an account, enroll a device, keep the connector
+          online.
+        </p>
+        <div class="cta-row">
+          <a class="primary" href="https://github.com/infinitypaul/aroko">Open-source repository</a>
+          <a class="ghost" href="/portal/">Account portal</a>
+        </div>
+      </section>
+
+      <section id="docs" class="section alt">
+        <div class="section-head">
+          <h2>Documentation</h2>
+          <p>Start with getting started, known alpha limitations, and security notes in the public repo.</p>
+        </div>
+        <ul class="doc-links">
+          <li><a href="https://github.com/infinitypaul/aroko/blob/main/docs/getting-started.md">Getting started</a></li>
+          <li><a href="https://github.com/infinitypaul/aroko/blob/main/docs/known-limitations.md">Known limitations</a></li>
+          <li><a href="https://github.com/infinitypaul/aroko/blob/main/SECURITY.md">Security</a></li>
+        </ul>
+      </section>
+
+      <section class="section limits">
+        <div class="section-head">
+          <h2>Alpha honesty</h2>
+          <p>
+            Aroko is early. Physical two-machine validation and live ChatGPT connector verification
+            remain explicit workstreams. We do not invent usage metrics or unsupported integration
+            claims.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <strong>Aroko</strong>
+      </div>
+      <p>Secure collaboration infrastructure for AI agents.</p>
+      <p class="muted">© Aroko · Apache-2.0</p>
+    </footer>
+
+    <script type="module" src="/demo.js"></script>
+  </body>
+</html>

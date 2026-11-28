@@ -86,6 +86,13 @@ async function runMcpPrintConfigCommand(flags: Record<string, string>): Promise<
       "  Merge the mcpServers.aroko entry above, then fully quit and reopen Claude Desktop."
     );
     console.error(`  AROKO_PROJECT_ROOT / PAIRMESH_PROJECT_ROOT → ${runtime.workspace}`);
+    if (launch.env?.AROKO_HOME) {
+      console.error(`  AROKO_HOME / PAIRMESH_HOME → ${launch.env.AROKO_HOME} (passed through from this shell)`);
+    } else {
+      console.error(
+        "  Optional multi-instance isolation: export AROKO_HOME=/path/to/isolated-home before print-config / cursor setup."
+      );
+    }
     console.error("  Do not put bearers, invite secrets, or control tokens in this file.");
     return;
   }
@@ -112,6 +119,13 @@ async function runMcpPrintConfigCommand(flags: Record<string, string>): Promise<
         ? "Cursor: merge into <project>/.cursor/mcp.json (or run: aroko cursor setup --write)."
         : "Generic stdio MCP host: use command/args/env as printed."
     );
+    if (launch.env?.AROKO_HOME) {
+      console.error(`  AROKO_HOME passed through → ${launch.env.AROKO_HOME}`);
+    } else {
+      console.error(
+        "  Same-host multi-project: export AROKO_HOME per instance before `aroko cursor setup --write` so MCP shares that home."
+      );
+    }
     return;
   }
 
