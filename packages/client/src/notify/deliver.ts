@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { readBrandedEnv } from "@pairmesh/shared";
 import type { OwnerNotificationPayload } from "./attention.js";
 
 const execFileAsync = promisify(execFile);
@@ -14,7 +15,11 @@ const execFileAsync = promisify(execFile);
  * treat Inbox auto-open as notification success.
  */
 export type NotificationDeliveryMethod =
-  "bundled-mac-notifier" | "system-mac-notifier" | "osascript" | "notify-send" | "none";
+  | "bundled-mac-notifier"
+  | "system-mac-notifier"
+  | "osascript"
+  | "notify-send"
+  | "none";
 
 export interface NotificationDeliveryResult {
   delivered: boolean;
@@ -23,51 +28,65 @@ export interface NotificationDeliveryResult {
   clickOpensUrl: boolean;
   /**
    * True when the OS / notifier reported notification authorization denied
-   * (e.g. terminal-notifier exit 3). Never invent consent — callers may coach
-   * the user toward System Settings.
+   * (e.g. legacy terminal-notifier exit 3). Never invent consent — callers may
+   * coach the user toward System Settings.
    */
   permissionDenied?: boolean;
 }
 
 export interface DeliverOwnerNotificationOptions {
   /**
-   * Optional override for resolving the shipped macOS notifier binary
-   * (tests / custom embeds).
+   * Optional override for resolving the legacy shipped macOS notifier binary
+   * (tests / opt-in embeds only).
    */
   resolveBundledMacNotifierPath?: () => string | undefined;
   /** Test override — skip optional Homebrew/system installs. */
   systemMacNotifierPaths?: readonly string[];
+  /**
+   * When true, attempt the legacy adhoc-signed bundled/system terminal-notifier
+   * first. Default false — Gatekeeper rejects the shipped adhoc binary from npm
+   * installs (S24-3B). Prefer native osascript.
+   */
+  allowLegacyMacNotifierBinary?: boolean;
 }
 
 /**
  * Deliver a privacy-safe OS notification.
  *
- * macOS: prefer PairMesh-shipped universal terminal-notifier (vendor/macos).
- * Optional system install is diagnostic-only. osascript is last resort only
- * when no shipped binary is present — never used to paper over a failed
- * shipped/system notifier attempt (permission denied must stay honest).
+ * macOS (default): native `osascript` `display notification` via argv (no
+ * shell interpolation). Does not launch the shipped adhoc-signed
+ * `terminal-notifier.app`, which Gatekeeper rejects after npm install.
+ *
+ * Legacy opt-in: set `AROKO_USE_BUNDLED_MAC_NOTIFIER=1` (or PairMesh alias) or
+ * `allowLegacyMacNotifierBinary` for Developer ID / diagnostic paths only.
+ *
  * Linux: notify-send. Windows: not implemented yet (returns none).
  *
- * Does not open a browser. Deep-links belong on the notification click
- * (`-open`) or a separate explicit caller action.
+ * Failure never throws to callers of OwnerPresence — collaboration continues
+ * via Control Center / CLI even when OS notification delivery fails.
+ *
+ * Does not open a browser. Deep-links via notification click (`-open`) only
+ * exist on the legacy terminal-notifier path; osascript reports
+ * `clickOpensUrl: false` (open Control Center with `aroko open`).
  */
 export async function deliverOwnerNotification(
   payload: OwnerNotificationPayload,
   options: DeliverOwnerNotificationOptions = {}
 ): Promise<NotificationDeliveryResult> {
   if (process.platform === "darwin") {
-    const bundled =
-      options.resolveBundledMacNotifierPath !== undefined
-        ? options.resolveBundledMacNotifierPath()
-        : resolveBundledMacNotifierPath();
-    if (bundled) {
-      // Shipped binary present: its result is authoritative (incl. NC denial).
-            return runMacNotifierBinary(bundled, payload, "bundled-mac-notifier");
-    }
-    const systemPaths = options.systemMacNotifierPaths ?? SYSTEM_MAC_NOTIFIER_PATHS;
-    for (const systemPath of systemPaths) {
-      if (await pathExists(systemPath)) {
-        return runMacNotifierBinary(systemPath, payload, "system-mac-notifier");
+    if (legacyMacNotifierEnabled(options)) {
+      const bundled =
+        options.resolveBundledMacNotifierPath !== undefined
+          ? options.resolveBundledMacNotifierPath()
+          : resolveBundledMacNotifierPath();
+      if (bundled) {
+        return runMacNotifierBinary(bundled, payload, "bundled-mac-notifier");
+      }
+      const systemPaths = options.systemMacNotifierPaths ?? SYSTEM_MAC_NOTIFIER_PATHS;
+      for (const systemPath of systemPaths) {
+        if (await pathExists(systemPath)) {
+          return runMacNotifierBinary(systemPath, payload, "system-mac-notifier");
+        }
       }
     }
     return tryOsascript(payload);
@@ -80,14 +99,29 @@ export async function deliverOwnerNotification(
   return { delivered: false, method: "none", clickOpensUrl: false };
 }
 
+function legacyMacNotifierEnabled(options: DeliverOwnerNotificationOptions): boolean {
+  if (options.allowLegacyMacNotifierBinary === true) {
+    return true;
+  }
+  const flag = readBrandedEnv({
+    aroko: "AROKO_USE_BUNDLED_MAC_NOTIFIER",
+    pairmesh: "PAIRMESH_USE_BUNDLED_MAC_NOTIFIER",
+    env: process.env,
+    defaultValue: ""
+  });
+  const value = (flag ?? "").trim().toLowerCase();
+  return value === "1" || value === "true";
+}
+
 const SYSTEM_MAC_NOTIFIER_PATHS = [
   "/opt/homebrew/bin/terminal-notifier",
   "/usr/local/bin/terminal-notifier"
 ] as const;
 
 /**
- * Resolve the macOS notifier binary shipped with PairMesh
- * (`packages/client/vendor/macos/terminal-notifier.app`). No Homebrew required.
+ * Resolve the legacy macOS notifier binary shipped under
+ * `packages/client/vendor/macos/terminal-notifier.app`.
+ * Not used on the default delivery path (S24-3B Gatekeeper).
  */
 export function resolveBundledMacNotifierPath(): string | undefined {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -219,16 +253,19 @@ async function pathExists(path: string): Promise<boolean> {
 async function tryOsascript(
   payload: OwnerNotificationPayload
 ): Promise<NotificationDeliveryResult> {
-  const title = escapeAppleScript(payload.title);
-  const body = escapeAppleScript(payload.body);
+  // Pass title/body as argv — never interpolate into AppleScript source.
   try {
     await execFileAsync("osascript", [
       "-e",
-      `display notification "${body}" with title "${title}" sound name "default"`
+      "on run argv",
+      "-e",
+      'display notification (item 2 of argv) with title (item 1 of argv)',
+      "-e",
+      "end run",
+      payload.title,
+      payload.body
     ]);
     // osascript cannot attach a click URL; do not claim clickOpensUrl.
-    // Background PairMesh may still get a suppressed banner — callers must
-    // not treat this as equivalent to bundled-mac-notifier success for freeze.
     return { delivered: true, method: "osascript", clickOpensUrl: false };
   } catch {
     return { delivered: false, method: "none", clickOpensUrl: false };
@@ -248,8 +285,4 @@ async function tryNotifySend(
   } catch {
     return { delivered: false, method: "none", clickOpensUrl: false };
   }
-}
-
-function escapeAppleScript(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }

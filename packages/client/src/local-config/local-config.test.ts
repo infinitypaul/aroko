@@ -122,17 +122,25 @@ describe("local config", () => {
 
   it("picks another port when preferred is occupied", async () => {
     const workspace = await makeWorkspace();
-    await initLocalConfig({ workspace, agentName: "paul-agent", port: 47_120 });
-
     const blocker = createServer();
-    await new Promise<void>((resolvePromise) => {
-      blocker.listen(47_120, "127.0.0.1", () => resolvePromise());
+    // Bind an ephemeral port first so parallel tests cannot race a fixed 47120.
+    const preferred = await new Promise<number>((resolve, reject) => {
+      blocker.once("error", reject);
+      blocker.listen(0, "127.0.0.1", () => {
+        const address = blocker.address();
+        if (address && typeof address === "object") {
+          resolve(address.port);
+          return;
+        }
+        reject(new Error("expected TCP address with port"));
+      });
     });
+    await initLocalConfig({ workspace, agentName: "paul-agent", port: preferred });
 
     try {
-      expect(await isPortAvailable("127.0.0.1", 47_120)).toBe(false);
-      const selected = await pickAvailablePort("127.0.0.1", 47_120);
-      expect(selected).not.toBe(47_120);
+      expect(await isPortAvailable("127.0.0.1", preferred)).toBe(false);
+      const selected = await pickAvailablePort("127.0.0.1", preferred);
+      expect(selected).not.toBe(preferred);
     } finally {
       await new Promise<void>((resolvePromise, reject) => {
         blocker.close((error) => (error ? reject(error) : resolvePromise()));

@@ -113,6 +113,27 @@ function projectRootEnv(workspace: string): Record<string, string> {
   };
 }
 
+/**
+ * MCP stdio env for a project. Always sets project roots.
+ * When the setup process has AROKO_HOME / PAIRMESH_HOME set (multi-instance /
+ * same-host lab isolation), pass them through so the IDE-spawned MCP server
+ * shares the same home as the CLI/runtime. Never invents a home path.
+ */
+export function mcpStdioEnv(workspace: string): Record<string, string> {
+  const env = projectRootEnv(workspace);
+  const home = readBrandedEnv({
+    aroko: "AROKO_HOME",
+    pairmesh: "PAIRMESH_HOME",
+    warnOnConflict: true
+  });
+  if (home) {
+    const resolvedHome = resolve(home);
+    env.AROKO_HOME = resolvedHome;
+    env.PAIRMESH_HOME = resolvedHome;
+  }
+  return env;
+}
+
 export async function resolveMcpLaunchConfig(
   options: ResolveMcpLaunchOptions
 ): Promise<McpLaunchConfig> {
@@ -142,7 +163,7 @@ export async function resolveMcpLaunchConfig(
       command: "aroko",
       args: ["mcp"],
       cwd: ".",
-      env: projectRootEnv(workspace)
+      env: mcpStdioEnv(workspace)
     };
   }
 
@@ -155,7 +176,7 @@ export async function resolveMcpLaunchConfig(
       command: "aroko",
       args: ["mcp"],
       cwd: ".",
-      env: projectRootEnv(workspace)
+      env: mcpStdioEnv(workspace)
     };
   }
 
@@ -164,7 +185,7 @@ export async function resolveMcpLaunchConfig(
     command: "pnpm",
     args: ["--dir", monorepoRoot, "aroko", "mcp"],
     cwd: ".",
-    env: projectRootEnv(workspace)
+    env: mcpStdioEnv(workspace)
   };
 }
 
@@ -178,7 +199,7 @@ export function resolveGuiSafeInstalledMcpLaunchConfig(options: {
     command: options.nodeBin,
     args: [options.cliEntryPath, "mcp"],
     cwd: ".",
-    env: projectRootEnv(options.workspace)
+    env: mcpStdioEnv(options.workspace)
   };
 }
 

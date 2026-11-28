@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { deliverOwnerNotification, resolveBundledMacNotifierPath } from "./deliver.js";
+import { deliverOwnerNotification } from "./deliver.js";
 import {
   loadNotificationOnboardingPrefs,
   markNotificationDelivered,
@@ -21,7 +21,11 @@ export type NotificationAuthorization =
 
 /** Documented future / current delivery adapters (implementation may be stubbed). */
 export type NotificationAdapterId =
-  "bundled-mac-notifier" | "notify-send" | "windows-toast" | "none";
+  | "osascript"
+  | "bundled-mac-notifier"
+  | "notify-send"
+  | "windows-toast"
+  | "none";
 
 export interface NotificationPermissionSnapshot {
   platform: NodeJS.Platform;
@@ -80,8 +84,8 @@ export async function getNotificationPermissionSnapshot(
 
 /**
  * Initiate the native permission flow where the OS allows it.
- * On macOS this posts a consent-friendly probe via the bundled notifier
- * (first delivery triggers the system prompt). Never fabricates consent.
+ * On macOS this posts a consent-friendly probe via native osascript
+ * (first delivery may trigger the system prompt). Never fabricates consent.
  */
 export async function requestNotificationPermission(
   options: NotificationPermissionOptions = {}
@@ -90,19 +94,15 @@ export async function requestNotificationPermission(
   const deliver = options.deliver ?? deliverOwnerNotification;
 
   if (platform === "darwin") {
-    const bundled = options.resolveBundledMacNotifierPath?.() ?? resolveBundledMacNotifierPath();
-    if (!bundled) {
-      return getNotificationPermissionSnapshot(options);
-    }
     const result = await deliver(
       {
-        title: "PairMesh notifications",
+        title: "Aroko notifications",
         body: "Enable notifications so you know when a collaborator needs your approval.",
         kind: "approval_required",
         actionId: "act_notify_onboarding_probe",
         openUrl: undefined
       },
-      { resolveBundledMacNotifierPath: () => bundled }
+      options
     );
     const prefs = await loadNotificationOnboardingPrefs(options.prefsPath);
     if (result.delivered) {
@@ -177,20 +177,7 @@ function snapshotDarwin(
   prefs: NotificationOnboardingPrefs,
   options: NotificationPermissionOptions
 ): NotificationPermissionSnapshot {
-  const bundled = options.resolveBundledMacNotifierPath?.() ?? resolveBundledMacNotifierPath();
-  if (!bundled) {
-    return {
-      platform: "darwin",
-      adapter: "none",
-      authorization: "unavailable",
-      shouldPrompt: false,
-      canRequestPermission: false,
-      canOpenSettings: true,
-      headline: "Notifications unavailable",
-      body: "The PairMesh macOS notifier is missing from this install.",
-      primaryAction: "open_settings"
-    };
-  }
+  void options;
 
   let authorization: NotificationAuthorization = "not_determined";
   if (prefs.lastDeliveredAt || prefs.lastAuthorization === "authorized") {
@@ -205,13 +192,13 @@ function snapshotDarwin(
   if (authorization === "authorized") {
     return {
       platform: "darwin",
-      adapter: "bundled-mac-notifier",
+      adapter: "osascript",
       authorization,
       shouldPrompt: false,
       canRequestPermission: false,
       canOpenSettings: true,
       headline: "Notifications on",
-      body: "PairMesh can alert you when a collaborator needs your approval.",
+      body: "Aroko can alert you when a collaborator needs your approval.",
       primaryAction: "none"
     };
   }
@@ -219,20 +206,20 @@ function snapshotDarwin(
   if (authorization === "denied") {
     return {
       platform: "darwin",
-      adapter: "bundled-mac-notifier",
+      adapter: "osascript",
       authorization,
       shouldPrompt: !declined,
       canRequestPermission: false,
       canOpenSettings: true,
       headline: "Notifications blocked",
-      body: "PairMesh cannot show approval alerts until you allow notifications for PairMesh in System Settings.",
+      body: "Aroko cannot show approval alerts until you allow notifications for the terminal/Script Editor host in System Settings.",
       primaryAction: "open_settings"
     };
   }
 
   return {
     platform: "darwin",
-    adapter: "bundled-mac-notifier",
+    adapter: "osascript",
     authorization: "not_determined",
     shouldPrompt: !declined,
     canRequestPermission: true,
@@ -269,7 +256,7 @@ function snapshotWindows(prefs: NotificationOnboardingPrefs): NotificationPermis
     canRequestPermission: false,
     canOpenSettings: false,
     headline: "Windows notifications coming later",
-    body: "Windows Toast adapter is planned; macOS bundled notifier is the Stage 16 path.",
+    body: "Windows Toast adapter is planned; macOS uses native osascript notifications.",
     primaryAction: "none"
   };
 }

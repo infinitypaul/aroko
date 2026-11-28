@@ -506,6 +506,17 @@ export {
   type ClaudeReceiverSetupResult
 } from "./claude-code-session/index.js";
 export {
+  detectMcpIntegrations,
+  getMcpIntegrationProvider,
+  MCP_INTEGRATION_PROVIDERS,
+  registerMcpIntegrations,
+  resolveRegistrationLaunchConfig,
+  type DetectedMcpIntegration,
+  type McpIntegrationId,
+  type McpIntegrationInspection,
+  type McpIntegrationWriteResult
+} from "./integrations/index.js";
+export {
   buildAdvertisedUrl,
   buildBaseUrl,
   computeRuntimeMetadata,
