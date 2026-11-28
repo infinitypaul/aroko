@@ -1,0 +1,17 @@
+{
+  "name": "@pairmesh/website",
+  "version": "0.1.0-alpha.8",
+  "private": true,
+  "description": "Aroko public website (aroko.dev)",
+  "type": "module",
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "typecheck": "node -e \"process.exit(0)\"",
+    "dev": "node ./scripts/dev.mjs",
+    "test": "node ./scripts/check.mjs"
+  },
+  "dependencies": {
+    "@pairmesh/ui": "workspace:*"
+  },
+  "license": "Apache-2.0"
+}

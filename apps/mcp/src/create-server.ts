@@ -47,18 +47,21 @@ const ASK_PEER_DESCRIPTION =
   "If approval_required, do NOT re-pair, do NOT run PairMesh setup, and do NOT start a new ask with a different question — wait for the peer's local approval, then ask the same question again to resume the same requestId.";
 
 const ASK_NATURAL_DESCRIPTION =
-  "Everyday requester collaboration path: resolve a human peer/service label, send inspect or propose, " +
-  "wait for safe progress, and return a human-readable result. " +
+  "Everyday requester collaboration path when you need another developer's agent to inspect their repo or suggest a change. " +
+  "Call pairmesh_list_peers first if you are unsure which peer to target. " +
+  "Then send inspect or propose, wait for safe progress, and return a human-readable result (includes requestId/actionId). " +
   "intent is REQUIRED: use inspect for check/investigate/why; use propose only when the user explicitly wants a change suggestion. " +
   "Never invent intent — do not turn an informational ask into propose. " +
   "propose never auto-applies; the peer human Approves Once in their local Inbox. " +
+  "While status is executing/approval_required, poll pairmesh_wait_for_action / pairmesh_action_status with the same actionId. " +
   "There is no MCP approve/deny tool. Prefer this over chaining low-level ask_peer/propose/wait tools. " +
   "On peer ambiguity, present the numbered choices to the user — never pick silently.";
 
 const LIST_PEERS_DESCRIPTION =
-  "Discover collaboration members in the active PairMesh session. " +
+  "Discover collaboration members in the active PairMesh/Aroko session before asking for help. " +
   "Membership ≠ paired ≠ reachable — use relationship and connectivity fields. " +
-  "Prefer unique service labels or DisplayName · service; use participantId when names collide. Returns safe metadata only (no secrets).";
+  "Prefer unique service labels or DisplayName · service; use participantId when names collide. " +
+  "Returns safe metadata only (no secrets). Use this whenever the user asks who is connected or which peer can help.";
 
 const PEER_SELECTOR_DESCRIBE =
   'Exactly one peer: displayName, unique service label, "DisplayName · service", or participantId from pairmesh_list_peers';
@@ -255,29 +258,48 @@ function presentActionIds(result: { actionId: string; permissionRequestId?: stri
   return parts.join("; ");
 }
 
-function presentActionWireText(result: {
+/** Human text for propose/apply/tests/process wire responses — always includes actionId. */
+export function presentActionWireText(result: {
   actionId: string;
   status: string;
   summary?: string;
   message?: string;
   permissionRequestId?: string;
 }): string {
+  const ids = presentActionIds(result);
+  const waitHint =
+    "Continue with pairmesh_action_status or pairmesh_wait_for_action using that same actionId — do not start a new action.";
+
   if (result.status === "approval_required") {
     const base =
       result.message ??
-      "Proposal ready — waiting for the peer to review and Approve Once in their local Inbox. Do not re-pair. There is no MCP approve tool.";
-    return base;
+      "Waiting for the peer to review and Approve Once in their local Inbox. Do not re-pair. There is no MCP approve tool.";
+    return `${base} ${waitHint} (${ids}; status approval_required)`;
   }
+
+  if (
+    result.status === "executing" ||
+    result.status === "pending" ||
+    result.status === "working" ||
+    result.status === "queued"
+  ) {
+    const base =
+      result.message ??
+      result.summary ??
+      `Action ${result.status.replace(/_/g, " ")}. Remote work is still in progress (async — not a failure).`;
+    return `${base} ${waitHint} (${ids}; status ${result.status})`;
+  }
+
   if (result.summary) {
-    return result.summary;
+    return `${result.summary} (${ids}; status ${result.status})`;
   }
   if (result.message) {
-    return result.message;
+    return `${result.message} (${ids}; status ${result.status})`;
   }
-  return `Action ${result.status.replace(/_/g, " ")}.`;
+  return `Action ${result.status.replace(/_/g, " ")}. (${ids}; status ${result.status})`;
 }
 
-function presentActionSafeText(result: {
+export function presentActionSafeText(result: {
   actionId: string;
   status: string;
   summary?: string;
@@ -306,6 +328,35 @@ function presentActionSafeText(result: {
     return `${result.message} (${ids}; status ${result.status})`;
   }
   return `Action ${result.status} (${ids}).`;
+}
+
+/** Append collaboration ids to natural-path presentation when missing from the body text. */
+export function appendNaturalCollaborationIds(
+  presentation: string,
+  ids: {
+    requestId?: string;
+    threadId?: string;
+    actionId?: string;
+    permissionRequestId?: string;
+  }
+): string {
+  const parts: string[] = [];
+  if (ids.requestId && !presentation.includes(ids.requestId)) {
+    parts.push(`requestId ${ids.requestId}`);
+  }
+  if (ids.threadId && !presentation.includes(ids.threadId)) {
+    parts.push(`threadId ${ids.threadId}`);
+  }
+  if (ids.actionId && !presentation.includes(ids.actionId)) {
+    parts.push(`actionId ${ids.actionId}`);
+  }
+  if (ids.permissionRequestId && !presentation.includes(ids.permissionRequestId)) {
+    parts.push(`permissionRequestId ${ids.permissionRequestId}`);
+  }
+  if (parts.length === 0) {
+    return presentation;
+  }
+  return `${presentation.trim()}\n\n(${parts.join("; ")})`;
 }
 
 export function registerPairMeshTools(server: McpServer, sessionManager: SessionManager): void {
@@ -410,45 +461,69 @@ export function registerPairMeshTools(server: McpServer, sessionManager: Session
               result.presentation
             );
           }
-          const payload =
-            result.kind === "inspect"
-              ? {
-                  ok: true as const,
-                  intent: result.intent,
-                  peer: result.peer.label,
-                  terminal: result.terminal,
-                  kind: result.kind,
-                  presentation: result.presentation,
-                  autoApplied: false as const,
-                  ...(result.requestId ? { requestId: result.requestId } : {}),
-                  ...(result.threadId ? { threadId: result.threadId } : {})
-                }
-              : result.kind === "propose"
-                ? {
-                    ok: true as const,
-                    intent: result.intent,
-                    peer: result.peer.label,
-                    terminal: result.terminal,
-                    kind: result.kind,
-                    presentation: result.presentation,
-                    autoApplied: false as const,
-                    status: result.action.status
-                  }
-                : {
-                    ok: true as const,
-                    intent: result.intent,
-                    peer: result.peer.label,
-                    terminal: result.terminal,
-                    kind: result.kind,
-                    presentation: result.presentation,
-                    autoApplied: false as const,
-                    taskId: result.taskId,
-                    status: result.status,
-                    ...(result.continuationSeq !== undefined
-                      ? { continuationSeq: result.continuationSeq }
-                      : {})
-                  };
-          return toolSuccess(payload, result.presentation);
+          if (result.kind === "inspect") {
+            const presentation = appendNaturalCollaborationIds(result.presentation, {
+              ...(result.requestId ? { requestId: result.requestId } : {}),
+              ...(result.threadId ? { threadId: result.threadId } : {})
+            });
+            return toolSuccess(
+              {
+                ok: true as const,
+                intent: result.intent,
+                peer: result.peer.label,
+                terminal: result.terminal,
+                kind: result.kind,
+                presentation,
+                autoApplied: false as const,
+                ...(result.requestId ? { requestId: result.requestId } : {}),
+                ...(result.threadId ? { threadId: result.threadId } : {})
+              },
+              presentation
+            );
+          }
+          if (result.kind === "propose") {
+            let presentation = appendNaturalCollaborationIds(result.presentation, {
+              actionId: result.actionId
+            });
+            if (result.action.status === "approval_required") {
+              if (!/Approve Once|no MCP approve/i.test(presentation)) {
+                presentation = `${presentation}\n\nContinue with pairmesh_action_status or pairmesh_wait_for_action using that same actionId. There is no MCP approve tool.`;
+              }
+            } else if (!result.terminal) {
+              presentation = `${presentation}\n\nRemote proposal still in progress — call pairmesh_wait_for_action with the same actionId (do not start a new propose).`;
+            }
+            return toolSuccess(
+              {
+                ok: true as const,
+                intent: result.intent,
+                peer: result.peer.label,
+                terminal: result.terminal,
+                kind: result.kind,
+                presentation,
+                autoApplied: false as const,
+                status: result.action.status,
+                actionId: result.actionId
+              },
+              presentation
+            );
+          }
+          return toolSuccess(
+            {
+              ok: true as const,
+              intent: result.intent,
+              peer: result.peer.label,
+              terminal: result.terminal,
+              kind: result.kind,
+              presentation: result.presentation,
+              autoApplied: false as const,
+              taskId: result.taskId,
+              status: result.status,
+              ...(result.continuationSeq !== undefined
+                ? { continuationSeq: result.continuationSeq }
+                : {})
+            },
+            result.presentation
+          );
         }
       )
   );

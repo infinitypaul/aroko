@@ -12,6 +12,7 @@ import { runDoctorCommand } from "./commands/doctor.js";
 import { runMcpCommand } from "./commands/mcp.js";
 import { runCursorSetupCommand } from "./commands/cursor-setup.js";
 import { runClaudeSetupCommand } from "./commands/claude-setup.js";
+import { runIntegrationsCommand } from "./commands/integrations.js";
 import {
   runConfigHelp,
   runConfigSetCommand,
@@ -24,6 +25,7 @@ import { runActionCommand } from "./commands/action.js";
 import { runTaskCommand } from "./commands/task.js";
 import { runControlCommand } from "./commands/control.js";
 import { runRelayCommand } from "./commands/relay.js";
+import { runRemoteMcpCommand } from "./commands/remote-mcp.js";
 import { runAskCommand } from "./commands/ask.js";
 import { runConnectCommand } from "./commands/connect.js";
 import { runOpenCommand } from "./commands/open.js";
@@ -61,13 +63,14 @@ function renderHelp(): string {
     `  ${bin} version [--json]`,
     `  ${bin} update check [--channel <url>]`,
     `  ${bin} update [--version <semver>] [--yes]`,
-    `  ${bin} init [--name <agent-name>] [--port auto|47102]`,
+    `  ${bin} init [--name <agent-name>] [--port auto|47102] [--mcp-integrations <ids>] [--no-mcp]`,
     `  ${bin} start [--foreground|-f] [--host <bind-host>]`,
     `  ${bin} stop [--force]`,
     `  ${bin} restart [--force]`,
     `  ${bin} logs`,
     `  ${bin} doctor`,
     `  ${bin} mcp [--check] [--print-config] [--client claude-desktop|cursor|generic]`,
+    `  ${bin} integrations list|setup|remove …`,
     `  ${bin} cursor setup [--write] [--force]`,
     `  ${bin} claude setup [--write] [--force]`,
     `  ${bin} config show`,
@@ -104,10 +107,11 @@ function renderHelp(): string {
     `  ${bin} action propose|apply|test --peer <peer> …`,
     `  ${bin} control status [--json] [--show-token]`,
     `  ${bin} control open`,
+    `  ${bin} remote-mcp enroll --gateway <url>`,
+    `  ${bin} remote-mcp connect|status|revoke-local`,
     "",
     "Quick start:",
     `  ${bin} init`,
-    `  ${bin} cursor setup --write`,
     `  ${bin} connect`,
     ...(detectCliInvocationName() === "pairmesh"
       ? ["", "Note: `pairmesh` is a temporary compatibility alias for `aroko`."]
@@ -170,6 +174,9 @@ async function main(): Promise<void> {
         break;
       case "mcp":
         await runMcpCommand(flags);
+        break;
+      case "integrations":
+        await runIntegrationsCommand(subcommand ?? positionals[0] ?? "list", flags);
         break;
       case "cursor":
         if (subcommand === "setup") {
@@ -259,6 +266,9 @@ async function main(): Promise<void> {
         break;
       case "relay":
         await runRelayCommand(flags, positionals, subcommand);
+        break;
+      case "remote-mcp":
+        await runRemoteMcpCommand(subcommand ?? positionals[0], flags);
         break;
       default:
         console.log(renderHelp());

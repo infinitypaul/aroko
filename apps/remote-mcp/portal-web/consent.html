@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Authorize application — Aroko</title>
+    <link rel="stylesheet" href="/portal/app.css" />
+  </head>
+  <body>
+    <main class="main">
+      <section class="panel">
+        <h1>Authorize remote access</h1>
+        <p class="lede" id="summary">Loading consent details…</p>
+        <form id="consent-form" class="hidden">
+          <input type="hidden" name="client_id" id="client_id" />
+          <input type="hidden" name="redirect_uri" id="redirect_uri" />
+          <input type="hidden" name="code_challenge" id="code_challenge" />
+          <input type="hidden" name="code_challenge_method" id="code_challenge_method" />
+          <input type="hidden" name="state" id="state" />
+          <input type="hidden" name="scope" id="scope" />
+
+          <label for="device_id">Device</label>
+          <select id="device_id" name="device_id" required></select>
+
+          <label for="peers">Authorized peers (comma-separated)</label>
+          <input id="peers" name="peers" placeholder="agent-backend, agent-frontend" />
+          <label>
+            <input type="checkbox" name="allow_all_peers" value="true" />
+            Allow all peers visible to the selected device
+          </label>
+
+          <div class="card" style="margin-top: 1rem">
+            <strong>This application can</strong>
+            <ul id="can-list"></ul>
+            <strong>This application cannot</strong>
+            <ul>
+              <li>Approve or bypass local Control Center permissions</li>
+              <li>Access devices or peers you did not authorize</li>
+              <li>Run unrestricted local execution tools</li>
+              <li>Read repository contents unless a peer agent returns them under policy</li>
+            </ul>
+          </div>
+
+          <div class="actions">
+            <button type="submit" name="decision" value="approve" class="primary">Authorize</button>
+            <button type="submit" name="decision" value="deny" class="ghost">Deny</button>
+          </div>
+          <p id="consent-error" class="error" role="alert"></p>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="/portal/consent.js"></script>
+  </body>
+</html>

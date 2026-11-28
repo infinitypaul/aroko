@@ -1,0 +1,32 @@
+/**
+ * Aroko shared design tokens — website, portal, consent.
+ * Cool paper + steel ink (not purple SaaS, not terracotta cream template).
+ */
+:root {
+  color-scheme: light;
+  --aroko-bg: #eef1f4;
+  --aroko-bg-deep: #dde3ea;
+  --aroko-surface: #fbfcfd;
+  --aroko-ink: #101820;
+  --aroko-muted: #5a6573;
+  --aroko-line: #c5ced8;
+  --aroko-accent: #1f4b7a;
+  --aroko-accent-strong: #16385c;
+  --aroko-ok: #2f6b4f;
+  --aroko-warn: #8a6a1f;
+  --aroko-danger: #8f2f2a;
+  --aroko-fe: #1f4b7a;
+  --aroko-be: #3d5a40;
+  --aroko-font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --aroko-font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --aroko-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --aroko-space-1: 0.25rem;
+  --aroko-space-2: 0.5rem;
+  --aroko-space-3: 0.75rem;
+  --aroko-space-4: 1rem;
+  --aroko-space-5: 1.5rem;
+  --aroko-space-6: 2rem;
+  --aroko-space-7: 3rem;
+  --aroko-radius: 2px;
+  --aroko-max: 1120px;
+}

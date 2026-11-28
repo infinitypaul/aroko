@@ -20,11 +20,11 @@ keeps control of permissions and approvals.
 
 ## Supported AI agents
 
-| Agent | What works in alpha |
-|-------|---------------------|
-| [Cursor](integrations/cursor.md) | Inspection, progress, structured change proposals (apply is separate) |
-| [Claude Code](integrations/claude-code.md) | Inspection and collaboration via MCP; approvals stay local |
-| [Gemini CLI](integrations/gemini-cli.md) | Inspection; structured proposals not supported yet |
+| Agent                                      | What works in alpha                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| [Cursor](integrations/cursor.md)           | Inspection, progress, structured change proposals (apply is separate) |
+| [Claude Code](integrations/claude-code.md) | Inspection and collaboration via MCP; approvals stay local            |
+| [Gemini CLI](integrations/gemini-cli.md)   | Inspection; structured proposals not supported yet                    |
 
 ## Prerequisites
 
@@ -61,18 +61,28 @@ aroko init --provider gemini-cli
 
 This creates local state under `.pairmesh/` (compatibility path).
 
-## 3. Connect your coding agent
+## 3. MCP registration (AI client)
 
-Cursor:
+Interactive `aroko init` can detect installed AI environments and register Aroko
+as a local MCP server after you consent. Non-interactive scripts keep the prior
+behavior (no silent MCP writes) unless you pass explicit providers:
 
 ```bash
-aroko cursor setup --write
+aroko init --mcp-integrations cursor --force
+# or later:
+aroko integrations setup --providers cursor --write
+aroko integrations list
 ```
 
-Then open the project in Cursor so MCP can load Aroko.
+Supported requester registrations include Cursor, Claude Desktop, Claude Code /
+VS Code Copilot (shared project `.mcp.json`), Gemini CLI, and Windsurf / Devin
+Desktop (user Cascade config after consent). Codex auto-write is deferred
+(`codex mcp add` + `aroko mcp --print-config`).
 
-Claude Code: [integrations/claude-code.md](integrations/claude-code.md)  
-Gemini CLI: [integrations/gemini-cli.md](integrations/gemini-cli.md)
+Reload / restart the AI client after registration. Approvals stay in the local
+Inbox — there is no MCP approve tool.
+
+Claude Code receiver observational tools remain: [integrations/claude-code.md](integrations/claude-code.md).
 
 Check setup:
 
@@ -121,10 +131,10 @@ aroko open
 aroko status
 ```
 
-- **ask** — request inspection or a proposal from a peer’s agent  
-- **requests** — pending work  
-- **open** — Control Center / Inbox to Approve Once or Deny  
-- **status** — session overview  
+- **ask** — request inspection or a proposal from a peer’s agent
+- **requests** — pending work
+- **open** — Control Center / Inbox to Approve Once or Deny
+- **status** — session overview
 
 Permissions stay explicit. Widen access only with `aroko permissions` when you
 intend to. See [Permissions](collaboration/permissions.md) and
@@ -150,8 +160,8 @@ More: [Troubleshooting](troubleshooting.md).
 
 ## Where to get help
 
-- GitHub issues: https://github.com/infinitypaul/aroko/issues  
-- Security reports: [SECURITY.md](../SECURITY.md)  
+- GitHub issues: https://github.com/infinitypaul/aroko/issues
+- Security reports: [SECURITY.md](../SECURITY.md)
 - Product docs in this repository (website marketing surface is separate; see
   maintainer notes if `aroko.dev` is unavailable)
 
