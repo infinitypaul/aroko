@@ -405,13 +405,26 @@ function mergeActionResultIntoLatest(
       artifacts.push(artifact);
     }
   }
+  const executions = new Map(
+    (latest.actionExecutions ?? []).map((entry) => [entry.actionId, entry] as const)
+  );
+  for (const entry of resultState.actionExecutions ?? []) {
+    executions.set(entry.actionId, entry);
+  }
+  executions.set(execution.actionId, execution);
+
+  const permissions = new Map(
+    (latest.permissionRequests ?? []).map((entry) => [entry.permissionRequestId, entry] as const)
+  );
+  for (const entry of resultState.permissionRequests ?? []) {
+    permissions.set(entry.permissionRequestId, entry);
+  }
+
   return {
     ...latest,
-    actionExecutions: [
-      ...(latest.actionExecutions ?? []).filter((entry) => entry.actionId !== execution.actionId),
-      execution
-    ],
-    actionArtifacts: artifacts
+    actionExecutions: [...executions.values()],
+    actionArtifacts: artifacts,
+    permissionRequests: [...permissions.values()]
   };
 }
 

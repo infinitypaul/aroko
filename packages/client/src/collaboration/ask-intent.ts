@@ -38,7 +38,7 @@ export function classifyCollaborateIntent(request: string): CollaborateIntentRes
     return {
       intent: "clarify",
       reason:
-        "This sounds like both investigation and a consequential change. Choose inspect (read-only), propose (suggestion only — owner still Approves Once), or goal (collaborative orchestration with Approve once)."
+        "This sounds like both investigation and a consequential change. Choose inspect (read-only), propose (suggestion; owner Approves Apply once), or goal (collaborative orchestration with Approve once)."
     };
   }
 
@@ -86,7 +86,7 @@ const REQUESTER_PHASE_LABEL: Record<string, string> = {
   investigating: "Investigating",
   reading_searching: "Investigating",
   proposal_preparing: "Preparing change…",
-  proposal_ready: "Waiting for approval",
+  proposal_ready: "Proposal ready",
   awaiting_owner_approval: "Waiting for approval",
   approved: "Approved",
   applying: "Applying",

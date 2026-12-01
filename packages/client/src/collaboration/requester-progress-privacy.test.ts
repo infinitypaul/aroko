@@ -197,14 +197,14 @@ describe("Stage 17 Prompt 5 — Kelvin-rich vs Paul-safe asymmetry", () => {
     expect(paulTimeline).toContain("Kelvin · payment-service");
     expect(paulTimeline).toContain("Request delivered");
     expect(paulTimeline).toContain("Preparing change…");
-    expect(paulTimeline).toContain("Waiting for approval");
+    expect(paulTimeline).toContain("Proposal ready");
     expect(paulTimeline).not.toContain("Reading");
     expect(paulTimeline).not.toContain("src/");
     expect(paulTimeline).not.toMatch(/act_/);
     expect(paulTimeline).not.toMatch(/peer_/);
 
     const presented = presentActionHuman(requesterView, "Kelvin · payment-service");
-    expect(presented).toContain("Waiting for approval");
+    expect(presented).toContain("Proposal ready");
     expect(presented).toContain("Inbox");
     expect(presented).not.toContain("src/retry.ts");
   });

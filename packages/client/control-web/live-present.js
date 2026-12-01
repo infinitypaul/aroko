@@ -52,7 +52,7 @@ export const CAPABILITY_APPROVAL_COPY = {
     allowOnce: "Allow proposal",
     deny: "Deny",
     helper:
-      "Proposing a change does not modify your repository. Apply still needs separate approval."
+      "Proposing drafts a suggestion only. After the proposal is ready you will get an Apply approval for the exact diff."
   },
   "repository.edit": {
     title: "wants to apply a code change",
@@ -441,7 +441,8 @@ export function buildNeedsYouCardModel(item) {
     allowOnceLabel = "Approve once";
   } else if (item.actionType === "change.propose") {
     title = `${who} wants to propose a code change`;
-    helper = "Proposing a change does not modify your repository.";
+    helper =
+      "Proposing drafts a suggestion only. After it is ready you will get an Apply approval before files change.";
     allowOnceLabel = "Allow proposal";
   } else if (item.actionType === "tests.run") {
     title = `${who} wants to run your test profiles`;

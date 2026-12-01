@@ -52,7 +52,7 @@ const ASK_NATURAL_DESCRIPTION =
   "Then send inspect or propose, wait for safe progress, and return a human-readable result (includes requestId/actionId). " +
   "intent is REQUIRED: use inspect for check/investigate/why; use propose only when the user explicitly wants a change suggestion. " +
   "Never invent intent — do not turn an informational ask into propose. " +
-  "propose never auto-applies; the peer human Approves Once in their local Inbox. " +
+  "propose drafts a suggestion only; after it is ready the peer gets an Apply approval in their Inbox (Approve once writes the exact diff). " +
   "While status is executing/approval_required, poll pairmesh_wait_for_action / pairmesh_action_status with the same actionId. " +
   "There is no MCP approve/deny tool. Prefer this over chaining low-level ask_peer/propose/wait tools. " +
   "On peer ambiguity, present the numbered choices to the user — never pick silently.";
@@ -424,7 +424,7 @@ export function registerPairMeshTools(server: McpServer, sessionManager: Session
         intent: z
           .enum(["inspect", "propose", "goal"])
           .describe(
-            "Required. inspect = read-only investigation. propose = change suggestion only (never auto-apply). goal = collaborative orchestration (owner still Approves Once)."
+            "Required. inspect = read-only investigation. propose = change suggestion (owner then Approves Apply once). goal = collaborative orchestration (owner still Approves Once)."
           ),
         waitMs: z
           .number()

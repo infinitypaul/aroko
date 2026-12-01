@@ -91,7 +91,7 @@ describe("Stage 17 Prompt 6 — owner activity summary for receiver MCP", () => 
     const events = richTimeline();
     expect(formatOwnerActivityLabel(events[1]!)).toBe("Reading src/retry.ts…");
     expect(formatOwnerActivityLabel(events[2]!)).toBe("Searching retryRecord.reference…");
-    expect(latestOwnerActivityLabel(events)).toBe("Waiting for approval");
+    expect(latestOwnerActivityLabel(events)).toBe("Proposal ready");
   });
 
   it("dedupes by providerEventId and bounds the tail for Claude context", () => {
@@ -128,14 +128,14 @@ describe("Stage 17 Prompt 6 — owner activity summary for receiver MCP", () => 
     });
     expect(summary.proposalReady).toBe(true);
     expect(summary.reviewRequired).toBe(true);
-    expect(summary.coarseState).toBe("Waiting for approval");
+    expect(summary.coarseState).toBe("Proposal ready");
     expect(summary.activity.map((a) => a.label)).toEqual([
       "Started",
       "Reading src/retry.ts…",
       "Searching retryRecord.reference…",
       "Search complete",
       "Preparing change…",
-      "Waiting for approval"
+      "Proposal ready"
     ]);
   });
 

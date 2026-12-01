@@ -19,10 +19,17 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const host = flag(argv, "host") ?? "127.0.0.1";
-  const portRaw = flag(argv, "port");
+  const host = flag(argv, "host") ?? process.env.AROKO_REMOTE_MCP_HOST?.trim() ?? "127.0.0.1";
+  const portRaw = flag(argv, "port") ?? process.env.AROKO_REMOTE_MCP_PORT?.trim();
   const port = portRaw ? Number(portRaw) : 8787;
-  const gateway = await startRemoteMcpGateway({ host, port });
+  const publicBaseUrl = process.env.AROKO_REMOTE_MCP_PUBLIC_BASE_URL?.trim();
+  const dataDir = process.env.AROKO_REMOTE_MCP_DATA_DIR?.trim();
+  const gateway = await startRemoteMcpGateway({
+    host,
+    port,
+    publicBaseUrl: publicBaseUrl || undefined,
+    dataDir: dataDir || undefined
+  });
   const mailer = createEmailTransport();
   console.log(`Aroko Remote MCP gateway listening on ${gateway.baseUrl}`);
   console.log(`MCP endpoint: ${gateway.baseUrl}/mcp`);

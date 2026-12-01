@@ -22,7 +22,7 @@ const required = [
   "alpha",
   "Create account",
   "Open source",
-  "/auth/?next=/portal/"
+  "https://mcp.aroko.dev/auth/?next=/portal/"
 ];
 
 for (const needle of required) {

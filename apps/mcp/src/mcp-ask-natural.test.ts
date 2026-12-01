@@ -46,7 +46,7 @@ describe("pairmesh_ask natural orchestration", () => {
 
       const ask = listed.tools.find((tool) => tool.name === "pairmesh_ask");
       expect(ask?.description).toMatch(/intent is REQUIRED/i);
-      expect(ask?.description).toMatch(/never auto-applies/i);
+      expect(ask?.description).toMatch(/Apply approval/i);
       const schema = ask?.inputSchema as { required?: string[] } | undefined;
       expect(schema?.required).toEqual(expect.arrayContaining(["peer", "request", "intent"]));
     });

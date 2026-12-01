@@ -10,7 +10,7 @@ export const PHASE_LABELS = {
   awaiting_owner_approval: "Waiting for approval",
   approved: "Approved",
   proposal_preparing: "Preparing change…",
-  proposal_ready: "Waiting for approval",
+  proposal_ready: "Proposal ready",
   applying: "Applying change…",
   running_named_tests: "Running tests…",
   executing: "Working…",
@@ -97,7 +97,7 @@ export function formatActivityLabel(event) {
     case "proposal.preparing":
       return "Preparing change…";
     case "proposal.ready":
-      return "Waiting for approval";
+      return "Proposal ready";
     case "worker.completed":
       return "Completed";
     case "worker.failed":

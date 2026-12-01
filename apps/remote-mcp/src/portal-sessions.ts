@@ -91,6 +91,13 @@ export function readPortalCookie(req: IncomingMessage): string | undefined {
   return undefined;
 }
 
+function cookieDomainAttribute(): string | undefined {
+  const raw = process.env.AROKO_PORTAL_COOKIE_DOMAIN?.trim();
+  if (!raw) return undefined;
+  // Require leading dot for subdomain sharing (e.g. .aroko.dev).
+  return raw.startsWith(".") ? raw : `.${raw}`;
+}
+
 export function setPortalCookie(res: ServerResponse, rawToken: string, secure: boolean): void {
   const parts = [
     `${COOKIE_NAME}=${encodeURIComponent(rawToken)}`,
@@ -100,12 +107,16 @@ export function setPortalCookie(res: ServerResponse, rawToken: string, secure: b
     `Max-Age=${Math.floor(TTL_MS / 1000)}`
   ];
   if (secure) parts.push("Secure");
+  const domain = cookieDomainAttribute();
+  if (domain) parts.push(`Domain=${domain}`);
   res.setHeader("set-cookie", parts.join("; "));
 }
 
 export function clearPortalCookie(res: ServerResponse, secure: boolean): void {
   const parts = [`${COOKIE_NAME}=`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"];
   if (secure) parts.push("Secure");
+  const domain = cookieDomainAttribute();
+  if (domain) parts.push(`Domain=${domain}`);
   res.setHeader("set-cookie", parts.join("; "));
 }
 

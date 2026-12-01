@@ -407,7 +407,9 @@ export async function collaborateAsk(
 
   let presentation = presentActionHuman(view, peerLabel);
   if (view.status === "approval_required") {
-    presentation = `${presentation}\n\n(Proposal never auto-applies — ${peer.peer.displayName} Approves Once in their local Inbox.)`;
+    presentation = `${presentation}\n\n(${peer.peer.displayName} must allow this proposal in their Inbox. After it is ready they get a separate Apply approval before any files change.)`;
+  } else if (view.status === "completed") {
+    presentation = `${presentation}\n\n(Proposal ready — ${peer.peer.displayName} gets an Apply approval in their Inbox for the exact diff. Files change only after they Approve Apply once.)`;
   }
 
   return {
