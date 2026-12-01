@@ -36,7 +36,7 @@ export async function runAskCommand(
         `  ${bin} ask Kelvin --goal "Prepare this project for package X"`,
         "",
         "Default intent is inspect (read-only). Use --propose for a change suggestion",
-        "(owner still Approves Once). Use --goal for collaborative orchestration.",
+        "(owner then Approves Apply once). Use --goal for collaborative orchestration.",
         "Use --inspect to force investigation."
       ].join("\n")
     );

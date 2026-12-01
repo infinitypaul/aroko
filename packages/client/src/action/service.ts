@@ -747,7 +747,15 @@ export class ActionService {
         artifacts
       );
       await this.persistLiveAction(applied.execution);
-      return applied;
+      const withApply = await this.maybeEnqueueApplyAfterPropose(
+        applied.state,
+        applied.execution,
+        new Date()
+      );
+      if (withApply.applyExecution) {
+        await this.persistLiveAction(withApply.applyExecution);
+      }
+      return { state: withApply.state, execution: withApply.execution };
     };
 
     return {
@@ -755,6 +763,82 @@ export class ActionService {
       execution: executionAfterProvider,
       resume
     };
+  }
+
+  /**
+   * After a successful change.propose, enqueue repository.edit (Approve once)
+   * for the same artifact so the owner gets an Apply Needs-you card without a
+   * second sender round-trip. Never auto-writes; skips deny / duplicates.
+   */
+  private async maybeEnqueueApplyAfterPropose(
+    state: LocalSessionState,
+    proposeExecution: ActionExecutionRecord,
+    now: Date
+  ): Promise<{
+    state: LocalSessionState;
+    execution: ActionExecutionRecord;
+    applyExecution?: ActionExecutionRecord;
+  }> {
+    if (proposeExecution.actionType !== "change.propose") {
+      return { state, execution: proposeExecution };
+    }
+    if (proposeExecution.status !== "completed") {
+      return { state, execution: proposeExecution };
+    }
+    const ref = proposeExecution.result?.artifactRefs?.[0];
+    if (!ref?.artifactId || !ref.contentHash) {
+      return { state, execution: proposeExecution };
+    }
+
+    const editPolicy = getGrantPolicy(
+      state,
+      proposeExecution.requesterParticipantId,
+      "repository.edit"
+    );
+    if (editPolicy === "deny") {
+      return { state, execution: proposeExecution };
+    }
+
+    const duplicate = (state.actionExecutions ?? []).some((entry) => {
+      if (entry.actionType !== "repository.edit") {
+        return false;
+      }
+      if (isTerminalActionStatus(entry.status)) {
+        return false;
+      }
+      const existing = entry.artifactRefs?.[0];
+      return existing?.artifactId === ref.artifactId && existing.contentHash === ref.contentHash;
+    });
+    if (duplicate) {
+      return { state, execution: proposeExecution };
+    }
+
+    try {
+      const begun = await this.beginRequestAction(
+        state,
+        {
+          requesterParticipantId: proposeExecution.requesterParticipantId,
+          targetParticipantId: proposeExecution.targetParticipantId,
+          actionType: "repository.edit",
+          artifactRef: {
+            artifactId: ref.artifactId,
+            contentHash: ref.contentHash,
+            artifactType: "patch_diff" as const
+          },
+          originProvenance: `auto_apply_after_propose:${proposeExecution.actionId}`
+        },
+        now
+      );
+      // Keep propose as the resumed primary execution; Apply stays approval_required.
+      return {
+        state: begun.state,
+        execution: this.findExecution(begun.state, proposeExecution.actionId) ?? proposeExecution,
+        applyExecution: begun.execution
+      };
+    } catch {
+      // Propose success must not fail if follow-up apply enqueue has issues.
+      return { state, execution: proposeExecution };
+    }
   }
 
   private applyResult(

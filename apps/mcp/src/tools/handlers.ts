@@ -488,7 +488,7 @@ export async function proposePairMeshChange(
 /**
  * Natural requester orchestration for Cursor / AI clients.
  * Requires explicit intent — never silently turns inspect into propose/apply.
- * Proposal never auto-applies; there is no approve capability on MCP.
+ * Propose does not write; owner Approves Apply locally. There is no approve capability on MCP.
  */
 export async function askPairMeshNatural(
   sessionManager: SessionManager,

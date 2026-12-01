@@ -63,7 +63,7 @@ describe("Stage 17 Prompt 6 — receiver MCP activity awareness", () => {
     expect(summary.proposalReady).toBe(true);
     expect(summary.reviewRequired).toBe(true);
     expect(summary.activity.some((a) => a.activityKind === "file.read")).toBe(true);
-    expect(summary.activity.at(-1)?.label).toBe("Waiting for approval");
+    expect(summary.activity.at(-1)?.label).toBe("Proposal ready");
     expect(JSON.stringify(summary)).not.toContain("chainOfThought");
   });
 });

@@ -180,7 +180,7 @@ export function formatProgressActivityLabel(
     case "proposal.preparing":
       return "Preparing change…";
     case "proposal.ready":
-      return "Waiting for approval";
+      return "Proposal ready";
     case "worker.completed": {
       const elapsed = formatElapsedDuration(meta.durationMs);
       if (elapsed) {
@@ -232,7 +232,7 @@ function phaseFallbackLabel(phase: ProgressPhase | string | undefined, message: 
     case "proposal_preparing":
       return "Preparing change…";
     case "proposal_ready":
-      return "Waiting for approval";
+      return "Proposal ready";
     case "awaiting_owner_approval":
       return "Waiting for approval";
     case "approved":

@@ -98,6 +98,18 @@ function grantPropose(state: LocalSessionState, requester: PeerId): LocalSession
   return next;
 }
 
+function grantProposeAndEdit(state: LocalSessionState, requester: PeerId): LocalSessionState {
+  return setGrantPolicy(
+    grantPropose(state, requester),
+    requester,
+    "repository.edit",
+    "approval_required"
+  );
+}
+
+const RETRY_FIX_INSTRUCTION =
+  "Change the retry reconstruction so the original payment reference is preserved.";
+
 describe("Stage 15 Prompt 3 — change.propose", () => {
   it("rejects unpaired requester before provider start", async () => {
     const { service, adapter } = await proposeService();
@@ -472,5 +484,111 @@ describe("Stage 15 Prompt 3 — change.propose", () => {
     expect(result.execution.status).toBe("failed");
     expect(result.execution.error?.code).toBe("pairmesh.proposal_path_denied");
     expect(generator.invocationCount).toBe(1);
+  });
+});
+
+describe("ADR 0047 — auto-enqueue Apply after propose", () => {
+  it("enqueues repository.edit approval_required with the same artifact", async () => {
+    const { service, workspace } = await proposeService();
+    const before = await digestWorkingTree(workspace);
+    let state = grantProposeAndEdit(baseState(kelvinId, [paulId]), paulId);
+    const actionId = ActionIdSchema.parse("act_018f7b8a-4f31-7cc5-9a7c-fd3394f4c001");
+
+    const result = await service.requestAction(state, {
+      actionId,
+      requesterParticipantId: paulId,
+      targetParticipantId: kelvinId,
+      actionType: "change.propose",
+      parameters: { instruction: RETRY_FIX_INSTRUCTION }
+    });
+
+    expect(result.execution.status).toBe("completed");
+    expect(result.execution.actionType).toBe("change.propose");
+    const after = await digestWorkingTree(workspace);
+    expect(after.contentDigest).toBe(before.contentDigest);
+
+    const proposeRef = result.execution.result?.artifactRefs?.[0];
+    expect(proposeRef?.artifactId).toMatch(/^art_/);
+
+    const edits = (result.state.actionExecutions ?? []).filter(
+      (entry) => entry.actionType === "repository.edit"
+    );
+    expect(edits).toHaveLength(1);
+    expect(edits[0]!.status).toBe("approval_required");
+    expect(edits[0]!.artifactRefs?.[0]?.artifactId).toBe(proposeRef!.artifactId);
+    expect(edits[0]!.artifactRefs?.[0]?.contentHash).toBe(proposeRef!.contentHash);
+    expect(edits[0]!.requesterParticipantId).toBe(paulId);
+    expect(edits[0]!.originProvenance).toContain(actionId);
+    expect(result.state.permissionRequests?.some((p) => p.capabilityId === "repository.edit")).toBe(
+      true
+    );
+  });
+
+  it("skips follow-up when repository.edit is deny", async () => {
+    const { service } = await proposeService();
+    // grantPropose seeds registry default deny for repository.edit
+    let state = grantPropose(baseState(kelvinId, [paulId]), paulId);
+    const actionId = ActionIdSchema.parse("act_018f7b8a-4f31-7cc5-9a7c-fd3394f4c002");
+
+    const result = await service.requestAction(state, {
+      actionId,
+      requesterParticipantId: paulId,
+      targetParticipantId: kelvinId,
+      actionType: "change.propose",
+      parameters: { instruction: RETRY_FIX_INSTRUCTION }
+    });
+
+    expect(result.execution.status).toBe("completed");
+    const edits = (result.state.actionExecutions ?? []).filter(
+      (entry) => entry.actionType === "repository.edit"
+    );
+    expect(edits).toHaveLength(0);
+  });
+
+  it("does not enqueue a second edit for the same artifact", async () => {
+    const { service } = await proposeService();
+    let state = grantProposeAndEdit(baseState(kelvinId, [paulId]), paulId);
+    const firstId = ActionIdSchema.parse("act_018f7b8a-4f31-7cc5-9a7c-fd3394f4c003");
+
+    const first = await service.requestAction(state, {
+      actionId: firstId,
+      requesterParticipantId: paulId,
+      targetParticipantId: kelvinId,
+      actionType: "change.propose",
+      parameters: { instruction: RETRY_FIX_INSTRUCTION }
+    });
+    expect(first.execution.status).toBe("completed");
+    const ref = first.execution.result?.artifactRefs?.[0];
+    expect(ref).toBeDefined();
+
+    const pendingBefore = (first.state.actionExecutions ?? []).filter(
+      (entry) => entry.actionType === "repository.edit" && entry.status === "approval_required"
+    );
+    expect(pendingBefore).toHaveLength(1);
+
+    // Re-request apply for the same artifact while pending — ActionService request path
+    // should not create a second non-terminal edit via the propose handoff alone.
+    // Simulate a second completed propose path by calling maybeEnqueue indirectly:
+    // another propose with a different instruction yields a different artifact.
+    const secondId = ActionIdSchema.parse("act_018f7b8a-4f31-7cc5-9a7c-fd3394f4c004");
+    const second = await service.requestAction(first.state, {
+      actionId: secondId,
+      requesterParticipantId: paulId,
+      targetParticipantId: kelvinId,
+      actionType: "change.propose",
+      parameters: { instruction: RETRY_FIX_INSTRUCTION }
+    });
+    expect(second.execution.status).toBe("completed");
+
+    const pendingSameArtifact = (second.state.actionExecutions ?? []).filter((entry) => {
+      if (entry.actionType !== "repository.edit" || entry.status !== "approval_required") {
+        return false;
+      }
+      return (
+        entry.artifactRefs?.[0]?.artifactId === ref!.artifactId &&
+        entry.artifactRefs?.[0]?.contentHash === ref!.contentHash
+      );
+    });
+    expect(pendingSameArtifact).toHaveLength(1);
   });
 });

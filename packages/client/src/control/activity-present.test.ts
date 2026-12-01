@@ -47,7 +47,7 @@ describe("Stage 17 Prompt 4 — Activity presentation", () => {
       })
     ).toBe("Running payment-retry…");
     expect(formatActivityLabel({ activityKind: "proposal.preparing" })).toBe("Preparing change…");
-    expect(formatActivityLabel({ activityKind: "proposal.ready" })).toBe("Waiting for approval");
+    expect(formatActivityLabel({ activityKind: "proposal.ready" })).toBe("Proposal ready");
     expect(formatActivityLabel({ activityKind: "worker.completed" })).toBe("Completed");
     expect(formatActivityLabel({ activityKind: "worker.failed" })).toBe("Failed");
   });
@@ -244,7 +244,7 @@ describe("Stage 17 Prompt 4 — Activity presentation", () => {
       "Search complete",
       "Reading src/payment.ts…",
       "Preparing change…",
-      "Waiting for approval"
+      "Proposal ready"
     ]);
   });
 
