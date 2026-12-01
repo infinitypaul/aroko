@@ -19,7 +19,10 @@ const required = [
   "Remote MCP",
   "Control Center",
   "collaboration-demo",
-  "alpha"
+  "alpha",
+  "Create account",
+  "Open source",
+  "/auth/?next=/portal/"
 ];
 
 for (const needle of required) {

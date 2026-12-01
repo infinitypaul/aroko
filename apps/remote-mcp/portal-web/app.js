@@ -11,6 +11,7 @@ const els = {
   activity: document.getElementById("activity"),
   overviewLede: document.getElementById("overview-lede"),
   overviewStats: document.getElementById("overview-stats"),
+  authMethods: document.getElementById("auth-methods"),
   deviceList: document.getElementById("device-list"),
   appList: document.getElementById("app-list"),
   activityList: document.getElementById("activity-list"),
@@ -62,9 +63,9 @@ async function refresh() {
     show("login");
     const cfg = await api("/api/portal/public-config").catch(() => ({
       githubConfigured: false,
+      magicLinkEnabled: true,
       devLoginAllowed: false
     }));
-    document.getElementById("github-login").classList.toggle("hidden", !cfg.githubConfigured);
     els.devLogin.classList.toggle("hidden", !cfg.devLoginAllowed);
     if (error.status && error.status !== 401) {
       els.loginError.textContent = error.message;
@@ -77,12 +78,39 @@ async function renderView(view) {
   show(view);
   if (view === "overview") {
     const data = await api("/api/portal/overview");
+    const me = state.me || (await api("/api/portal/me"));
+    state.me = me;
     els.overviewLede.textContent = `Signed in as ${data.login || data.subject}.`;
     els.overviewStats.innerHTML = `
       <div class="stat"><strong>${data.deviceCount}</strong><span class="meta">Devices</span></div>
       <div class="stat"><strong>${data.onlineDeviceCount}</strong><span class="meta">Online</span></div>
       <div class="stat"><strong>${data.grantCount}</strong><span class="meta">App grants</span></div>
       <div class="stat"><strong>${data.recentEvents}</strong><span class="meta">Recent events</span></div>`;
+    const methods = me.methods || {};
+    els.authMethods.innerHTML = `
+      <article class="card">
+        <header><strong>Connected authentication</strong></header>
+        <div class="meta">GitHub: ${methods.github ? escapeHtml(me.githubLogin || "connected") : "not connected"}</div>
+        <div class="meta">Email: ${methods.email ? escapeHtml(me.email || "verified") : "not connected"}</div>
+        ${
+          methods.github
+            ? ""
+            : `<p class="meta"><a href="/oauth/github/login?link=1&redirect=${encodeURIComponent("/portal/")}">Link GitHub</a></p>`
+        }
+        ${
+          methods.email
+            ? ""
+            : `<form id="link-email-form" class="dev-login" style="max-width:none;margin-top:0.75rem">
+                <label for="link-email">Link verified email</label>
+                <input id="link-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+                <button type="submit" class="primary">Email magic link to link</button>
+                <p id="link-email-status" class="meta" role="status"></p>
+              </form>`
+        }
+        <p class="meta" style="margin-top:0.75rem">
+          <button type="button" class="danger" id="revoke-sessions">Sign out everywhere</button>
+        </p>
+      </article>`;
   }
   if (view === "devices") {
     const data = await api("/api/portal/devices");
@@ -147,8 +175,9 @@ async function renderView(view) {
           <strong>${escapeHtml(event.type)}</strong>
           <div class="meta">${escapeHtml(event.at)}</div>
           <div class="meta">${escapeHtml(
-            [event.deviceId, event.grantId, event.toolName, event.detail].filter(Boolean).join(" · ") ||
-              "—"
+            [event.deviceId, event.grantId, event.toolName, event.detail]
+              .filter(Boolean)
+              .join(" · ") || "—"
           )}</div>
         </article>`
           )
@@ -206,6 +235,31 @@ document.body.addEventListener("click", async (event) => {
       body: JSON.stringify({ grantId: target.dataset.revokeGrant })
     });
     await renderView("apps");
+  }
+  if (target.id === "revoke-sessions") {
+    await api("/api/portal/sessions/revoke-all", { method: "POST", body: "{}" });
+    await refresh();
+  }
+});
+
+document.body.addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.id !== "link-email-form") return;
+  event.preventDefault();
+  const status = document.getElementById("link-email-status");
+  const email = document.getElementById("link-email")?.value?.trim();
+  if (!email) return;
+  try {
+    await api("/api/portal/link/email", {
+      method: "POST",
+      body: JSON.stringify({ email })
+    });
+    if (status) {
+      status.textContent =
+        "If that address can receive mail, a link to confirm ownership is on its way.";
+    }
+  } catch (error) {
+    if (status) status.textContent = error instanceof Error ? error.message : String(error);
   }
 });
 

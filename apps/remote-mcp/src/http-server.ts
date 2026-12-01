@@ -16,6 +16,10 @@ import {
 import { readPortalCookie } from "./portal-sessions.js";
 import { RemoteMcpStore, sha256 } from "./store.js";
 import type { RemoteMcpScope } from "@pairmesh/mcp/server";
+import { createEmailTransport } from "./email/transport.js";
+import { MagicLinkService } from "./auth/magic-link.js";
+import { sanitizeRedirectPath } from "./auth/magic-link.js";
+import { resolveWebsiteRoot, tryServeWebsite } from "./website-static.js";
 
 export interface RemoteMcpGateway {
   server: Server;
@@ -81,12 +85,18 @@ export async function startRemoteMcpGateway(options?: {
     rateLimiter: new SlidingWindowRateLimiter(180, 60_000)
   });
   const githubConfigured = Boolean(readGithubOAuthConfig());
+  const mailer = createEmailTransport({ dataDir });
+  const magicLinks = new MagicLinkService(store, mailer);
+  const websiteRoot = resolveWebsiteRoot();
   const portal = createPortalRuntime({
     store,
     hub,
     oauth,
     baseUrl: baseUrl || `http://${host}:0`,
-    githubConfigured
+    githubConfigured,
+    magicLinks,
+    // File sink and Resend/SMTP count as enabled; disabled production transport does not.
+    magicLinkEnabled: mailer.name !== "disabled"
   });
 
   const server = createServer((req, res) => {
@@ -195,13 +205,22 @@ export async function startRemoteMcpGateway(options?: {
           });
           return;
         }
-        res.writeHead(302, { location: beginGithubLogin(baseUrl, github) }).end();
+        const session = portal.sessions.resolve(readPortalCookie(req));
+        const link = url.searchParams.get("link") === "1";
+        res
+          .writeHead(302, {
+            location: beginGithubLogin(baseUrl, github, {
+              linkSubject: link ? session?.subject : undefined,
+              redirectPath: sanitizeRedirectPath(url.searchParams.get("redirect") ?? undefined)
+            })
+          })
+          .end();
         return;
       }
 
       if (url.pathname === "/oauth/github/callback" && req.method === "GET") {
         const github = readGithubOAuthConfig();
-        if (!github || !(store instanceof DurableRemoteMcpStore)) {
+        if (!github) {
           sendJson(res, 503, { error: "github_oauth_unavailable" });
           return;
         }
@@ -217,7 +236,7 @@ export async function startRemoteMcpGateway(options?: {
             subject: result.subject,
             login: result.login
           });
-          res.writeHead(302, { location: `${baseUrl}/portal/` }).end();
+          res.writeHead(302, { location: `${baseUrl}${result.redirectPath}` }).end();
         } catch (error) {
           sendJson(res, 400, {
             error: "github_oauth_failed",
@@ -462,6 +481,14 @@ export async function startRemoteMcpGateway(options?: {
         res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
         const responseBody = Buffer.from(await response.arrayBuffer());
         res.end(responseBody);
+        return;
+      }
+
+      if (
+        websiteRoot &&
+        req.method === "GET" &&
+        (await tryServeWebsite(res, url.pathname, websiteRoot))
+      ) {
         return;
       }
 

@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Aroko Account</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/portal/app.css" />
   </head>
   <body>
@@ -31,8 +37,8 @@
         <p class="lede">
           Cloud accounts authorize Remote MCP only. Local collaboration stays account-free.
         </p>
-        <div class="actions">
-          <a class="primary" id="github-login" href="/oauth/github/login">Continue with GitHub</a>
+        <div class="actions" style="flex-direction: column; align-items: stretch">
+          <a class="primary" href="/auth/?next=/portal/">Continue with GitHub or email</a>
         </div>
         <form id="dev-login" class="dev-login hidden">
           <label for="dev-subject">Development subject</label>
@@ -46,6 +52,7 @@
         <h1>Overview</h1>
         <p class="lede" id="overview-lede">Loading…</p>
         <div class="stats" id="overview-stats"></div>
+        <div id="auth-methods" class="list" style="margin-top: 1.5rem"></div>
       </section>
 
       <section id="devices" class="panel hidden">

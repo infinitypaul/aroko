@@ -55,6 +55,20 @@ export class PortalSessionStore {
     if (sessionId) this.sessions.delete(sessionId);
   }
 
+  /** Revoke every portal session for a subject (account recovery / sign-out everywhere). */
+  destroyAllForSubject(subject: string): number {
+    let count = 0;
+    for (const [hash, sessionId] of [...this.rawByHash.entries()]) {
+      const session = this.sessions.get(sessionId);
+      if (session?.subject === subject) {
+        this.rawByHash.delete(hash);
+        this.sessions.delete(sessionId);
+        count += 1;
+      }
+    }
+    return count;
+  }
+
   private purge(): void {
     const now = Date.now();
     for (const [hash, sessionId] of this.rawByHash) {
@@ -90,13 +104,7 @@ export function setPortalCookie(res: ServerResponse, rawToken: string, secure: b
 }
 
 export function clearPortalCookie(res: ServerResponse, secure: boolean): void {
-  const parts = [
-    `${COOKIE_NAME}=`,
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Lax",
-    "Max-Age=0"
-  ];
+  const parts = [`${COOKIE_NAME}=`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"];
   if (secure) parts.push("Secure");
   res.setHeader("set-cookie", parts.join("; "));
 }
