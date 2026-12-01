@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0.0",
   "product": "Aroko",
-  "privateSourceCommit": "f0c28039814f8168c141aca87686ce58c009cbc7",
-  "exportedAt": "2026-11-28T17:32:42+01:00",
+  "privateSourceCommit": "b8833fd7d5c52ade632ee971f736275b4281e1c3",
+  "exportedAt": "2026-12-01T11:05:08+01:00",
   "exportToolVersion": "1.1.0",
   "publicBoundaryVersion": "s23-7k-v1",
   "includedPathPolicyHash": "285bafebb46f865ccdfc0831619db1c513c1952dc33fdc9b2447ec1e0a5889ad",
   "sanitizationRulesHash": "3aa37bcc8b8309d7379bc407d9b71e287005ccee09fab873df5d9628fd3a8f01",
-  "exportTreeHash": "1baed4d74d416637dacc75076263ed28989504568a37c253468d7f1880a52bb0",
-  "exportFileCount": 637,
+  "exportTreeHash": "181da91876bf21bf5a89a454cad05679fa10c466194b6d74ee2204b97284f2fd",
+  "exportFileCount": 649,
   "sourceTreeClean": true,
   "overlays": [
     {

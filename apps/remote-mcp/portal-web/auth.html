@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in — Aroko</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/portal/app.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <strong>Aroko</strong>
+          <span class="muted">Sign in</span>
+        </div>
+      </div>
+    </header>
+    <main class="main">
+      <section class="panel" aria-labelledby="auth-title">
+        <h1 id="auth-title">Sign in to Aroko</h1>
+        <p class="lede">One account for Remote MCP. Local collaboration stays account-free.</p>
+
+        <div class="actions" style="flex-direction: column; align-items: stretch">
+          <a class="primary" id="github-login" href="/oauth/github/login">Continue with GitHub</a>
+        </div>
+
+        <div class="dev-login" style="max-width: none; margin-top: 1.5rem">
+          <label for="email">Or continue with email</label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            required
+          />
+          <button type="button" class="primary" id="email-submit">Email me a magic link</button>
+          <p id="auth-status" class="meta" role="status"></p>
+          <p id="auth-error" class="error" role="alert"></p>
+        </div>
+
+        <p class="meta" style="margin-top: 1.25rem">
+          GitHub requests <code>read:user</code> only — never repository access. Magic links expire
+          in 10 minutes and are single-use.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="/portal/auth.js"></script>
+  </body>
+</html>

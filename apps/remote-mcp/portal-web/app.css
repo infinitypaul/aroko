@@ -10,6 +10,7 @@
   --accent: #1f4b7a;
   --danger: #8f2f2a;
   --ok: #2f6b4f;
+  --font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -59,10 +60,20 @@ body {
   gap: 0.75rem;
   align-items: center;
 }
+.brand strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
 .brand .muted {
   display: block;
   font-size: 0.8rem;
   color: var(--muted);
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .mark {
   width: 1.6rem;

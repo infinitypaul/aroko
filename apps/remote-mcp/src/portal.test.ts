@@ -4,14 +4,19 @@ import { createPkcePair } from "./oauth.js";
 
 describe("S24-5D account portal and consent", () => {
   const previousEnv = process.env.AROKO_REMOTE_MCP_ALLOW_DEV_AUTH;
+  const previousDataDir = process.env.AROKO_REMOTE_MCP_DATA_DIR;
 
   beforeEach(() => {
     process.env.AROKO_REMOTE_MCP_ALLOW_DEV_AUTH = "1";
+    // Do not reuse maintainer durable state during unit tests.
+    delete process.env.AROKO_REMOTE_MCP_DATA_DIR;
   });
 
   afterEach(() => {
     if (previousEnv === undefined) delete process.env.AROKO_REMOTE_MCP_ALLOW_DEV_AUTH;
     else process.env.AROKO_REMOTE_MCP_ALLOW_DEV_AUTH = previousEnv;
+    if (previousDataDir === undefined) delete process.env.AROKO_REMOTE_MCP_DATA_DIR;
+    else process.env.AROKO_REMOTE_MCP_DATA_DIR = previousDataDir;
   });
 
   it("serves portal UI and authenticated device/grant APIs", async () => {
@@ -144,15 +149,17 @@ describe("S24-5D account portal and consent", () => {
         headers: { cookie }
       });
       const grantBody = (await grants.json()) as {
-        grants: Array<{ clientId?: string; peerAllowlist: string[] }>;
+        grants: Array<{ grantId: string; clientId?: string; peerAllowlist: string[] }>;
       };
       expect(grantBody.grants[0]?.clientId).toBe(client.client_id);
       expect(grantBody.grants[0]?.peerAllowlist).toEqual(["agent-b"]);
+      const grantId = grantBody.grants[0]?.grantId ?? [...gateway.store.grants.keys()][0];
+      expect(grantId).toBeTruthy();
 
       const revoke = await fetch(`${gateway.baseUrl}/api/portal/grants/revoke`, {
         method: "POST",
         headers: { "content-type": "application/json", cookie },
-        body: JSON.stringify({ grantId: [...gateway.store.grants.keys()][0] })
+        body: JSON.stringify({ grantId })
       });
       expect(revoke.status).toBe(200);
     } finally {

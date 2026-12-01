@@ -32,8 +32,8 @@
         <a href="#docs">Docs</a>
       </nav>
       <div class="top-actions">
-        <a class="ghost" href="/portal/">Sign in</a>
-        <a class="primary" href="#install">Get started</a>
+        <a class="ghost" href="/auth/?next=/portal/">Sign in</a>
+        <a class="primary" href="/auth/?next=/portal/">Create account</a>
       </div>
     </header>
 
@@ -43,12 +43,12 @@
           <p class="brand-signal">Aroko</p>
           <h1 id="hero-title">Your AI agent shouldn’t work alone.</h1>
           <p class="lede">
-            Connect coding agents across developers, repositories, machines and AI providers —
-            without copying repos, sharing credentials, or giving up approval control.
+            Secure collaboration infrastructure for coding agents — inspect peers, propose changes,
+            and keep receiver approvals on the owner’s machine.
           </p>
           <div class="cta-row">
             <a class="primary" href="#install">Install the CLI</a>
-            <a class="ghost" href="#demo">Watch collaboration</a>
+            <a class="ghost" href="/auth/?next=/portal/">Register</a>
           </div>
         </div>
       </section>
@@ -100,7 +100,10 @@
       <section id="how" class="section">
         <div class="section-head">
           <h2>How Aroko works</h2>
-          <p>Permissioned context and actions — not a shared repo dump or another coding assistant.</p>
+          <p>
+            Permissioned context and actions — not a chat mesh, not a shared repo dump, not another
+            coding assistant.
+          </p>
         </div>
         <div class="steps">
           <article>
@@ -111,17 +114,17 @@
             </p>
           </article>
           <article>
-            <h3>2. Ask &amp; inspect</h3>
+            <h3>2. Inspect under grants</h3>
             <p>
               An agent requests investigation from another peer. The receiving agent reads its own
-              repository under existing permissions and returns findings.
+              repository under existing permissions and returns findings — nothing is copied wholesale.
             </p>
           </article>
           <article>
             <h3>3. Propose with approval</h3>
             <p>
               Change proposals surface in the local Control Center. Owners approve once or deny.
-              Cloud portals never replace receiver approvals.
+              Account portals and Remote MCP never replace receiver approvals.
             </p>
           </article>
         </div>
@@ -207,25 +210,50 @@
 aroko init
 aroko connect</code></pre>
         <p class="caption">
-          Then register your AI client with <code>aroko integrations setup</code> or provider-specific
-          setup commands. For Remote MCP: create an account, enroll a device, keep the connector
-          online.
+          Then register your AI client with <code>aroko integrations setup</code> or
+          provider-specific setup commands. For Remote MCP: create an account, enroll a device, keep
+          the connector online.
         </p>
         <div class="cta-row">
           <a class="primary" href="https://github.com/infinitypaul/aroko">Open-source repository</a>
+          <a class="ghost" href="/auth/?next=/portal/">Sign in</a>
           <a class="ghost" href="/portal/">Account portal</a>
         </div>
       </section>
 
-      <section id="docs" class="section alt">
+      <section id="opensource" class="section alt">
+        <div class="section-head">
+          <h2>Open source</h2>
+          <p>
+            Aroko is Apache-2.0. The public product repository is
+            <a href="https://github.com/infinitypaul/aroko">infinitypaul/aroko</a>. Install from npm
+            today; review the trust boundary in SECURITY.md before production use.
+          </p>
+        </div>
+      </section>
+
+      <section id="docs" class="section">
         <div class="section-head">
           <h2>Documentation</h2>
-          <p>Start with getting started, known alpha limitations, and security notes in the public repo.</p>
+          <p>
+            Start with getting started, known alpha limitations, and security notes in the public
+            repo.
+          </p>
         </div>
         <ul class="doc-links">
-          <li><a href="https://github.com/infinitypaul/aroko/blob/main/docs/getting-started.md">Getting started</a></li>
-          <li><a href="https://github.com/infinitypaul/aroko/blob/main/docs/known-limitations.md">Known limitations</a></li>
-          <li><a href="https://github.com/infinitypaul/aroko/blob/main/SECURITY.md">Security</a></li>
+          <li>
+            <a href="https://github.com/infinitypaul/aroko/blob/main/docs/getting-started.md"
+              >Getting started</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/infinitypaul/aroko/blob/main/docs/known-limitations.md"
+              >Known limitations</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/infinitypaul/aroko/blob/main/SECURITY.md">Security</a>
+          </li>
         </ul>
       </section>
 

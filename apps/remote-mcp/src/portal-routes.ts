@@ -15,6 +15,8 @@ import {
 } from "./portal-sessions.js";
 import { newId, type RemoteMcpStore } from "./store.js";
 import type { RemoteMcpGrant } from "./types.js";
+import type { MagicLinkService } from "./auth/magic-link.js";
+import { sanitizeRedirectPath } from "./auth/magic-link.js";
 
 const PORTAL_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "../portal-web");
 
@@ -32,10 +34,20 @@ export interface PortalRuntime {
   oauth: OAuthService;
   baseUrl: string;
   githubConfigured: boolean;
+  magicLinks: MagicLinkService;
+  magicLinkEnabled: boolean;
 }
 
 export function createPortalRuntime(input: Omit<PortalRuntime, "sessions">): PortalRuntime {
   return { ...input, sessions: new PortalSessionStore() };
+}
+
+function clientIp(req: IncomingMessage): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.length > 0) {
+    return forwarded.split(",")[0]?.trim() || "unknown";
+  }
+  return req.socket.remoteAddress ?? "unknown";
 }
 
 function sendJson(
@@ -85,8 +97,68 @@ export async function handlePortalRequest(
     if (url.pathname === "/api/portal/public-config" && req.method === "GET") {
       sendJson(res, 200, {
         githubConfigured: runtime.githubConfigured,
+        magicLinkEnabled: runtime.magicLinkEnabled,
         devLoginAllowed: isDevAuthAllowed()
       });
+      return true;
+    }
+
+    if (url.pathname === "/auth" || url.pathname === "/auth/") {
+      await servePortalFile(res, "auth.html");
+      return true;
+    }
+    if (url.pathname === "/auth/magic/confirm" && req.method === "GET") {
+      await servePortalFile(res, "magic-confirm.html");
+      return true;
+    }
+
+    if (url.pathname === "/auth/magic/request" && req.method === "POST") {
+      const body = await readJson(req);
+      // Linking only via authenticated /api/portal/link/email — never auto-link from sign-in.
+      await runtime.magicLinks.request({
+        email: String(body.email ?? ""),
+        baseUrl: runtime.baseUrl,
+        ip: clientIp(req),
+        redirectPath: sanitizeRedirectPath(body.redirect ? String(body.redirect) : undefined)
+      });
+      // Enumeration-safe constant response.
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    if (url.pathname === "/auth/magic/peek" && req.method === "GET") {
+      const peek = runtime.magicLinks.peek({
+        id: url.searchParams.get("id") ?? "",
+        token: url.searchParams.get("token") ?? ""
+      });
+      sendJson(res, 200, peek);
+      return true;
+    }
+
+    if (url.pathname === "/auth/magic/confirm" && req.method === "POST") {
+      const body = await readJson(req);
+      try {
+        const result = runtime.magicLinks.confirm({
+          id: String(body.id ?? ""),
+          token: String(body.token ?? "")
+        });
+        const { rawToken } = runtime.sessions.create({
+          subject: result.subject,
+          login: result.login
+        });
+        setPortalCookie(res, rawToken, secureCookie(runtime.baseUrl));
+        sendJson(res, 200, {
+          ok: true,
+          redirect: result.redirectPath,
+          created: result.created,
+          linked: result.linked
+        });
+      } catch (error) {
+        const status = (error as { status?: number }).status ?? 400;
+        sendJson(res, status, {
+          error: error instanceof Error ? error.message : "confirm_failed"
+        });
+      }
       return true;
     }
 
@@ -115,16 +187,67 @@ export async function handlePortalRequest(
       return true;
     }
 
+    if (url.pathname === "/api/portal/sessions/revoke-all" && req.method === "POST") {
+      const session = requireSession(runtime, req);
+      const revoked = runtime.sessions.destroyAllForSubject(session.subject);
+      clearPortalCookie(res, secureCookie(runtime.baseUrl));
+      runtime.store.record({
+        type: "auth.sessions_revoked",
+        subject: session.subject,
+        detail: String(revoked)
+      });
+      sendJson(res, 200, { ok: true, revoked });
+      return true;
+    }
+
     if (url.pathname === "/api/portal/me" && req.method === "GET") {
       const session = requireSession(runtime, req);
-      sendJson(res, 200, { subject: session.subject, login: session.login ?? session.subject });
+      const user = runtime.store.users.get(session.subject);
+      sendJson(res, 200, {
+        subject: session.subject,
+        login: session.login ?? session.subject,
+        email: user?.email,
+        emailVerifiedAt: user?.emailVerifiedAt,
+        githubId: user?.githubId,
+        githubLogin: user?.githubLogin,
+        methods: {
+          github: Boolean(user?.githubId),
+          email: Boolean(user?.email)
+        }
+      });
+      return true;
+    }
+
+    if (url.pathname === "/api/portal/link/email" && req.method === "POST") {
+      const session = requireSession(runtime, req);
+      const body = await readJson(req);
+      await runtime.magicLinks.request({
+        email: String(body.email ?? ""),
+        baseUrl: runtime.baseUrl,
+        ip: clientIp(req),
+        redirectPath: "/portal/",
+        linkSubject: session.subject
+      });
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+
+    if (url.pathname === "/api/portal/link/github" && req.method === "GET") {
+      requireSession(runtime, req);
+      sendJson(res, 200, {
+        url: `/oauth/github/login?link=1&redirect=${encodeURIComponent("/portal/")}`
+      });
       return true;
     }
 
     if (url.pathname === "/api/portal/overview" && req.method === "GET") {
       const session = requireSession(runtime, req);
-      const devices = [...runtime.store.devices.values()].filter((d) => d.subject === session.subject);
-      const grants = [...runtime.store.grants.values()].filter((g) => g.subject === session.subject);
+      const devices = [...runtime.store.devices.values()].filter(
+        (d) => d.subject === session.subject
+      );
+      const grants = [...runtime.store.grants.values()].filter(
+        (g) => g.subject === session.subject
+      );
       const events = runtime.store.audit.filter((e) => e.subject === session.subject).slice(-20);
       sendJson(res, 200, {
         subject: session.subject,
@@ -270,9 +393,7 @@ export async function handlePortalRequest(
       const grantId = newId("grant");
       const clientId = String(body.client_id ?? "");
       await runtime.oauth.resolveClient(clientId);
-      runtime.oauth.assertResourceParameter(
-        body.resource ? String(body.resource) : undefined
-      );
+      runtime.oauth.assertResourceParameter(body.resource ? String(body.resource) : undefined);
       const grant: RemoteMcpGrant = {
         grantId,
         subject: session.subject,
@@ -308,7 +429,12 @@ export async function handlePortalRequest(
     }
 
     if (url.pathname === "/portal" || url.pathname === "/portal/") {
+      // Prefer unified auth entry when unauthenticated and next is set.
       await servePortalFile(res, "index.html");
+      return true;
+    }
+    if (url.pathname === "/portal/auth" || url.pathname === "/portal/auth/") {
+      res.writeHead(302, { location: "/auth/" }).end();
       return true;
     }
     if (url.pathname === "/portal/consent" || url.pathname === "/oauth/consent/ui") {

@@ -7,6 +7,12 @@ coverage/
 .env
 .env.*
 !.env.example
+# Local Remote MCP credentials / mail sink (never commit)
+.aroko-remote-mcp.env
+**/.aroko-remote-mcp.env
+**/.aroko-mail/
+apps/remote-mcp/.env
+!apps/remote-mcp/.env.example
 .idea/
 .vscode/
 *.tsbuildinfo

@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { RemoteMcpStore, sha256 } from "./store.js";
+import { RemoteMcpStore, sha256, type PortalUser } from "./store.js";
 import type {
   RemoteMcpAccessToken,
   RemoteMcpDevice,
@@ -8,22 +8,20 @@ import type {
   RemoteMcpRefreshToken
 } from "./types.js";
 
+export type { PortalUser };
+
 interface PersistedShape {
-  version: 1;
+  version: 2;
   devices: RemoteMcpDevice[];
   grants: RemoteMcpGrant[];
   accessTokens: RemoteMcpAccessToken[];
   refreshTokens: RemoteMcpRefreshToken[];
   usedAuthCodes: string[];
   clients: Array<{ clientId: string; redirectUris: string[]; tokenEndpointAuthMethod: string }>;
-  users: Array<{ subject: string; githubId?: string; login?: string; createdAt: string }>;
+  users: PortalUser[];
 }
 
 export class DurableRemoteMcpStore extends RemoteMcpStore {
-  readonly users = new Map<
-    string,
-    { subject: string; githubId?: string; login?: string; createdAt: string }
-  >();
   private readonly filePath: string;
   private saveTimer?: NodeJS.Timeout;
 
@@ -50,25 +48,6 @@ export class DurableRemoteMcpStore extends RemoteMcpStore {
     }, 50);
   }
 
-  upsertGithubUser(input: { githubId: string; login: string }): string {
-    for (const user of this.users.values()) {
-      if (user.githubId === input.githubId) {
-        user.login = input.login;
-        this.scheduleSave();
-        return user.subject;
-      }
-    }
-    const subject = `gh_${input.githubId}`;
-    this.users.set(subject, {
-      subject,
-      githubId: input.githubId,
-      login: input.login,
-      createdAt: new Date().toISOString()
-    });
-    this.scheduleSave();
-    return subject;
-  }
-
   private async load(): Promise<void> {
     try {
       const raw = await readFile(this.filePath, "utf8");
@@ -84,7 +63,12 @@ export class DurableRemoteMcpStore extends RemoteMcpStore {
           tokenEndpointAuthMethod: client.tokenEndpointAuthMethod
         });
       }
-      for (const user of parsed.users ?? []) this.users.set(user.subject, user);
+      for (const user of parsed.users ?? []) {
+        this.users.set(user.subject, {
+          ...user,
+          login: user.login ?? user.githubLogin ?? user.email
+        });
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         throw error;
@@ -94,7 +78,7 @@ export class DurableRemoteMcpStore extends RemoteMcpStore {
 
   async save(): Promise<void> {
     const payload: PersistedShape = {
-      version: 1,
+      version: 2,
       devices: [...this.devices.values()],
       grants: [...this.grants.values()],
       accessTokens: [...this.accessTokens.values()],
@@ -109,7 +93,10 @@ export class DurableRemoteMcpStore extends RemoteMcpStore {
     };
     await mkdir(dirname(this.filePath), { recursive: true });
     const temp = `${this.filePath}.${process.pid}.tmp`;
-    await writeFile(temp, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+    await writeFile(temp, `${JSON.stringify(payload, null, 2)}\n`, {
+      encoding: "utf8",
+      mode: 0o600
+    });
     await rename(temp, this.filePath);
   }
 }
