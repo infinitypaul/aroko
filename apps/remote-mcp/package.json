@@ -25,7 +25,7 @@
     "@pairmesh/client": "workspace:*",
     "@pairmesh/mcp": "workspace:*",
     "@pairmesh/shared": "workspace:*",
-    "ws": "^8.18.0",
+    "ws": "^8.23.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
